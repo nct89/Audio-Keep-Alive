@@ -1,13 +1,18 @@
 //! Small Windows integration helpers: per-user autostart, opening Windows
 //! settings/log folders and a single-instance guard.
 
+use std::ffi::c_void;
 use std::path::Path;
 use std::process::Command;
+use std::ptr::null_mut;
+use std::sync::atomic::{AtomicPtr, Ordering};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_READ};
 use winreg::RegKey;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = "AudioKeepAlive";
+
+static MAIN_HWND: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
 
 pub fn autostart_command() -> String {
     let exe = std::env::current_exe().unwrap_or_else(|_| "AudioKeepAlive.exe".into());
@@ -115,21 +120,13 @@ pub fn show_already_running_message() {
 /// rounded card). Uses the public Windows 11 window-corner attribute; on older
 /// Windows versions this simply fails and leaves the window square.
 pub fn apply_round_corners() {
-    use windows::core::HSTRING;
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
     };
-    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+    let Some(hwnd) = main_window() else {
+        return;
+    };
     unsafe {
-        let Ok(hwnd) = FindWindowW(
-            &HSTRING::from("Zed::Window"),
-            &HSTRING::from("Audio Keep-Alive 1.0"),
-        ) else {
-            return;
-        };
-        if hwnd.is_invalid() {
-            return;
-        }
         let preference = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(
             hwnd,
@@ -145,19 +142,12 @@ pub fn apply_round_corners() {
 /// when the user previews the other theme from the titlebar switch while
 /// Windows itself is still in the opposite mode.
 pub fn apply_dwm_dark_mode(dark: bool) {
-    use windows::core::{BOOL, HSTRING};
+    use windows::core::BOOL;
     use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
-    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+    let Some(hwnd) = main_window() else {
+        return;
+    };
     unsafe {
-        let Ok(hwnd) = FindWindowW(
-            &HSTRING::from("Zed::Window"),
-            &HSTRING::from("Audio Keep-Alive 1.0"),
-        ) else {
-            return;
-        };
-        if hwnd.is_invalid() {
-            return;
-        }
         let value = BOOL::from(dark);
         let _ = DwmSetWindowAttribute(
             hwnd,
@@ -169,15 +159,24 @@ pub fn apply_dwm_dark_mode(dark: bool) {
 }
 
 fn main_window() -> Option<windows::Win32::Foundation::HWND> {
-    use windows::core::HSTRING;
-    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+    use windows::core::w;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsWindow};
+    let cached = MAIN_HWND.load(Ordering::Relaxed);
+    if !cached.is_null() {
+        let hwnd = HWND(cached);
+        if unsafe { IsWindow(Some(hwnd)).as_bool() } {
+            return Some(hwnd);
+        }
+        MAIN_HWND.store(null_mut(), Ordering::Relaxed);
+    }
     unsafe {
-        let hwnd = FindWindowW(
-            &HSTRING::from("Zed::Window"),
-            &HSTRING::from("Audio Keep-Alive 1.0"),
-        )
-        .ok()?;
-        (!hwnd.is_invalid()).then_some(hwnd)
+        let hwnd = FindWindowW(w!("Zed::Window"), w!("Audio Keep-Alive 1.0")).ok()?;
+        if hwnd.is_invalid() {
+            return None;
+        }
+        MAIN_HWND.store(hwnd.0, Ordering::Relaxed);
+        Some(hwnd)
     }
 }
 

@@ -5,11 +5,12 @@
 //! polls the selected endpoint's state so it can wait for a paired Bluetooth
 //! device to return, reopen the stream, and log every transition.
 
-use crate::audio::{self, WasapiStream, Waveform};
+use crate::audio::{self, WasapiStream};
 use crate::devices::{self, AudioDevice};
 use crate::events::AppEvent;
 use crate::logging;
 use crate::settings::SignalProfile;
+use crate::winutil;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::mpsc::{Receiver, Sender};
@@ -44,6 +45,7 @@ pub enum EngineCommand {
         profile: SignalProfile,
     },
     Stop,
+    RequestSnapshot,
     Shutdown,
 }
 
@@ -84,7 +86,6 @@ struct EngineRunner {
     enabled: bool,
     target: Option<AudioDevice>,
     profile: SignalProfile,
-    wave: Waveform,
     stream: Option<WasapiStream>,
     stream_endpoint: Option<String>,
     phase: EnginePhase,
@@ -115,7 +116,6 @@ impl EngineRunner {
             enabled: false,
             target: None,
             profile: SignalProfile::Ultrasonic,
-            wave: Waveform::new(SignalProfile::Ultrasonic),
             stream: None,
             stream_endpoint: None,
             phase: EnginePhase::Off,
@@ -138,18 +138,47 @@ impl EngineRunner {
         }
     }
 
+    fn next_wait(&self, now: Instant) -> Option<Duration> {
+        if !self.enabled {
+            // While OFF there is no stream to feed and no endpoint to watch:
+            // sleep until a Start/RequestSnapshot/Shutdown command arrives.
+            return None;
+        }
+        if self.stream.is_some() {
+            // 80 ms still leaves >100 ms headroom in the 200 ms WASAPI buffer
+            // and cuts streaming wakeups to 12.5/s.
+            return Some(Duration::from_millis(80));
+        }
+        // Waiting / Error without an open stream: wake only when the 1 s
+        // endpoint probe (or visible UI snapshot) is due instead of every 80 ms.
+        let until_probe = Duration::from_millis(1000)
+            .saturating_sub(now.duration_since(self.last_probe));
+        Some(until_probe.clamp(Duration::from_millis(50), Duration::from_millis(1000)))
+    }
+
     fn run(&mut self) {
         loop {
-            // 80 ms still leaves >100 ms headroom in the 200 ms WASAPI buffer
-            // and cuts idle wakeups to 12.5/s (was 50/s originally).
-            match self.rx.recv_timeout(Duration::from_millis(80)) {
-                Ok(command) => self.handle_command(command),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                    logging::info("engine_command_channel_closed", json!({}));
-                    self.stop_stream("channel_closed");
-                    break;
-                }
+            let received = match self.next_wait(Instant::now()) {
+                None => match self.rx.recv() {
+                    Ok(command) => Some(command),
+                    Err(_) => {
+                        logging::info("engine_command_channel_closed", json!({}));
+                        self.stop_stream("channel_closed");
+                        break;
+                    }
+                },
+                Some(timeout) => match self.rx.recv_timeout(timeout) {
+                    Ok(command) => Some(command),
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                        logging::info("engine_command_channel_closed", json!({}));
+                        self.stop_stream("channel_closed");
+                        break;
+                    }
+                },
+            };
+            if let Some(command) = received {
+                self.handle_command(command);
             }
             if self.shutdown {
                 break;
@@ -158,14 +187,20 @@ impl EngineRunner {
             if self.enabled {
                 self.tick_io(now);
             }
-            if now.duration_since(self.last_snapshot_at) >= Duration::from_secs(1) {
-                self.update_cpu(now);
+            if self.enabled && now.duration_since(self.last_snapshot_at) >= Duration::from_secs(1) {
                 self.last_snapshot_at = now;
-                self.send_snapshot();
+                // Only push periodic UI updates when the window is visible;
+                // phase transitions via `set_phase` and `RequestSnapshot` on
+                // tray restore still update immediately.
+                if winutil::main_window_active() {
+                    self.update_cpu(now);
+                    self.send_snapshot();
+                }
             }
             if now.duration_since(self.last_heartbeat_log) >= Duration::from_secs(60) {
                 self.last_heartbeat_log = now;
                 if self.enabled {
+                    self.update_cpu(now);
                     self.log_heartbeat();
                 }
             }
@@ -206,7 +241,6 @@ impl EngineRunner {
                 if profile_changed {
                     self.stop_stream("profile_changed");
                     self.profile = profile;
-                    self.wave = Waveform::new(profile);
                 }
 
                 self.enabled = true;
@@ -252,6 +286,12 @@ impl EngineRunner {
                 self.waiting_since = None;
                 self.last_error = None;
                 self.set_phase(EnginePhase::Off, None);
+            }
+            EngineCommand::RequestSnapshot => {
+                let now = Instant::now();
+                self.update_cpu(now);
+                self.last_snapshot_at = now;
+                self.send_snapshot();
             }
             EngineCommand::Shutdown => {
                 logging::info("engine_command_shutdown", json!({}));
@@ -387,18 +427,22 @@ impl EngineRunner {
         let Some(target) = self.target.clone() else {
             return;
         };
-        logging::info(
-            "stream_open_attempt",
-            json!({
-                "device_id": target.id,
-                "device_name": target.name,
-                "endpoint_id": active.endpoint_id,
-                "sample_rate": active.sample_rate,
-                "profile": format!("{:?}", self.profile),
-                "attempt": self.open_failures + 1,
-                "backoff_ms": self.open_backoff.as_millis() as u64,
-            }),
-        );
+        let should_log_attempt =
+            self.open_failures < 3 || self.open_failures % 20 == 0;
+        if should_log_attempt {
+            logging::info(
+                "stream_open_attempt",
+                json!({
+                    "device_id": target.id,
+                    "device_name": target.name,
+                    "endpoint_id": active.endpoint_id,
+                    "sample_rate": active.sample_rate,
+                    "profile": format!("{:?}", self.profile),
+                    "attempt": self.open_failures.saturating_add(1),
+                    "backoff_ms": self.open_backoff.as_millis() as u64,
+                }),
+            );
+        }
         match WasapiStream::open(&active.endpoint_id, self.profile) {
             Ok(stream) => {
                 let sample_rate = stream.sample_rate();
@@ -406,7 +450,7 @@ impl EngineRunner {
                 let buffer_frames = stream.buffer_frames();
                 let was_reconnect = self.ever_started;
                 if was_reconnect {
-                    self.reconnects += 1;
+                    self.reconnects = self.reconnects.saturating_add(1);
                 }
                 self.ever_started = true;
                 self.stream_endpoint = Some(active.endpoint_id.clone());
@@ -436,20 +480,31 @@ impl EngineRunner {
                 self.set_phase(EnginePhase::Running, None);
             }
             Err(error) => {
-                self.open_failures += 1;
-                self.open_backoff = (self.open_backoff * 2).min(Duration::from_secs(5));
+                let error_changed = self.last_error.as_deref() != Some(error.as_str());
+                self.open_failures = self.open_failures.saturating_add(1);
+                // Fast retry (0.5..5 s) for transient glitches; escalate cap
+                // to 30 s after repeated failures so a broken endpoint never
+                // spins or floods logs during multi-week uptime.
+                let max_backoff = if self.open_failures >= 6 {
+                    Duration::from_secs(30)
+                } else {
+                    Duration::from_secs(5)
+                };
+                self.open_backoff = (self.open_backoff * 2).min(max_backoff);
                 self.last_error = Some(error.clone());
-                logging::error(
-                    "stream_open_failed",
-                    json!({
-                        "device_id": target.id,
-                        "endpoint_id": active.endpoint_id,
-                        "error": error,
-                        "attempt": self.open_failures,
-                        "next_retry_ms": self.open_backoff.as_millis() as u64,
-                        "profile": format!("{:?}", self.profile),
-                    }),
-                );
+                if error_changed || self.open_failures <= 3 || self.open_failures % 20 == 0 {
+                    logging::error(
+                        "stream_open_failed",
+                        json!({
+                            "device_id": target.id,
+                            "endpoint_id": active.endpoint_id,
+                            "error": error,
+                            "attempt": self.open_failures,
+                            "next_retry_ms": self.open_backoff.as_millis() as u64,
+                            "profile": format!("{:?}", self.profile),
+                        }),
+                    );
+                }
                 self.set_phase(
                     EnginePhase::Error,
                     Some(format!("Không thể mở luồng âm thanh: {error}")),

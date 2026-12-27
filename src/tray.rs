@@ -7,8 +7,8 @@
 //!
 //! The right-click menu is a small custom layered popup rendered with GDI+
 //! instead of the stock Win32 menu. It mirrors the in-window "Menu" popup
-//! (same palette, header, icons, check mark, hover row, rounded corners and
-//! border) and picks the light/dark palette from Windows' current app theme
+//! (same palette, icons, check mark, hover row, rounded corners and border)
+//! and picks the light/dark palette from Windows' current app theme
 //! (`AppsUseLightTheme`). If anything in the custom renderer fails we fall back
 //! to the native popup menu so the tray remains usable.
 
@@ -19,7 +19,7 @@ use serde_json::json;
 use std::ffi::c_void;
 use std::mem::size_of;
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 use windows::core::{w, PCWSTR};
@@ -97,8 +97,9 @@ const TRAY_THEME_OVERRIDE_ENV: &str = "AUDIO_KEEP_ALIVE_TRAY_THEME";
 
 // Menu geometry is expressed in logical pixels (100% DPI) and scaled by the
 // DPI of the monitor under the cursor. The panel layout mirrors the GPUI
-// `menu_popup()` in `main.rs`: 258 px wide, 6 px padding, 58 px header,
-// 9 px separators, 38 px rows, 12 px panel radius and 8 px row radius.
+// `menu_popup()` in `main.rs` without the top title header: 258 px wide,
+// 6 px padding, 9 px separators, 38 px rows, 12 px panel radius and 8 px row
+// radius.
 const MENU_W: f32 = 258.0;
 const SHADOW_PAD: f32 = 20.0;
 const SHADOW_OFFSET: f32 = 4.0;
@@ -107,7 +108,6 @@ const SHADOW_ALPHA: f32 = 0.32;
 const PANEL_RADIUS: f32 = 12.0;
 const BORDER_W: f32 = 1.0;
 const PAD: f32 = 6.0;
-const HEADER_H: f32 = 58.0;
 const SEP_H: f32 = 9.0;
 const ROW_H: f32 = 38.0;
 const ROW_X: f32 = 6.0;
@@ -118,9 +118,6 @@ const ICON_SIZE: f32 = 17.0;
 const LABEL_X: f32 = 42.0;
 const CHECK_X: f32 = 226.0;
 const CHECK_SIZE: f32 = 16.0;
-const TITLE_X: f32 = 16.0;
-const TITLE_Y: f32 = 16.0;
-const SUBTITLE_Y: f32 = 40.0;
 const SEP_X: f32 = 10.0;
 const SEP_W: f32 = 238.0;
 
@@ -129,6 +126,7 @@ const PIXEL_FORMAT_32BPP_ARGB: i32 = 0x26200A;
 static TRAY_HWND: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
 static TRAY_VISIBLE: AtomicBool = AtomicBool::new(false);
 static TRAY_ADDED: AtomicBool = AtomicBool::new(false);
+static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 static TRAY_TX: OnceLock<Mutex<Sender<AppEvent>>> = OnceLock::new();
 static MENU_HWND: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
 static MENU_STATE: Mutex<Option<MenuState>> = Mutex::new(None);
@@ -346,7 +344,7 @@ fn tray_theme_is_dark() -> bool {
 }
 
 fn menu_height() -> f32 {
-    let mut y = PAD + HEADER_H + SEP_H;
+    let mut y = PAD;
     for entry in MENU_ENTRIES {
         y += match entry {
             MenuEntry::Separator => SEP_H,
@@ -360,7 +358,7 @@ fn row_at_logical(lx: f32, ly: f32) -> Option<(usize, TrayAction)> {
     if lx < ROW_X || lx > ROW_X + ROW_W || ly < 0.0 || ly > menu_height() {
         return None;
     }
-    let mut y = PAD + HEADER_H + SEP_H;
+    let mut y = PAD;
     for (index, entry) in MENU_ENTRIES.iter().enumerate() {
         match entry {
             MenuEntry::Separator => y += SEP_H,
@@ -766,43 +764,9 @@ unsafe fn paint_menu(g: *mut GpGraphics, state: &MenuState, palette: &Palette) {
     let _ = GdipSetTextRenderingHint(g, TextRenderingHintClearTypeGridFit);
 
     let regular_family = create_family("Segoe UI");
-    let strong_family = create_family("Segoe UI Semibold");
-    let title_family = if strong_family.is_null() {
-        regular_family
-    } else {
-        strong_family
-    };
-    let title_font = create_font(title_family, 13.5 * s);
     let label_font = create_font(regular_family, 13.5 * s);
-    let subtitle_font = create_font(regular_family, 11.0 * s);
 
-    draw_menu_text(
-        g,
-        "Audio Keep-Alive",
-        ox + TITLE_X * s,
-        oy + TITLE_Y * s,
-        210.0 * s,
-        20.0 * s,
-        title_font,
-        palette.text_strong,
-        false,
-    );
-    let subtitle = format!("GPUI · Rust · v{}", env!("CARGO_PKG_VERSION"));
-    draw_menu_text(
-        g,
-        &subtitle,
-        ox + TITLE_X * s,
-        oy + SUBTITLE_Y * s,
-        210.0 * s,
-        16.0 * s,
-        subtitle_font,
-        palette.text_faint,
-        false,
-    );
-
-    let mut y = PAD + HEADER_H;
-    draw_separator(g, palette, ox, oy, s, y);
-    y += SEP_H;
+    let mut y = PAD;
 
     for (index, entry) in MENU_ENTRIES.iter().enumerate() {
         match entry {
@@ -866,17 +830,8 @@ unsafe fn paint_menu(g: *mut GpGraphics, state: &MenuState, palette: &Palette) {
         }
     }
 
-    if !title_font.is_null() {
-        let _ = GdipDeleteFont(title_font);
-    }
     if !label_font.is_null() {
         let _ = GdipDeleteFont(label_font);
-    }
-    if !subtitle_font.is_null() {
-        let _ = GdipDeleteFont(subtitle_font);
-    }
-    if !strong_family.is_null() {
-        let _ = GdipDeleteFontFamily(strong_family);
     }
     if !regular_family.is_null() {
         let _ = GdipDeleteFontFamily(regular_family);
@@ -896,11 +851,30 @@ unsafe fn apply_rounded_alpha(bits: *mut u8, width: i32, height: i32, state: &Me
     let shadow_alpha = SHADOW_ALPHA;
     let pixels = std::slice::from_raw_parts_mut(bits, (width as usize) * (height as usize) * 4);
 
+    // Interior bounds strictly inside the border/corner regions: these pixels
+    // are fully opaque panel content and need no SDF/sqrt evaluation.
+    let inner_x0 = panel_x + border_w + 1.0;
+    let inner_x1 = panel_x + panel_w - border_w - 1.0;
+    let inner_y0 = panel_y + border_w + 1.0;
+    let inner_y1 = panel_y + panel_h - border_w - 1.0;
+    let mid_x0 = panel_x + radius + 1.0;
+    let mid_x1 = panel_x + panel_w - radius - 1.0;
+    let mid_y0 = panel_y + radius + 1.0;
+    let mid_y1 = panel_y + panel_h - radius - 1.0;
+
     for y in 0..height {
+        let py = y as f32 + 0.5;
+        let in_inner_y = py >= inner_y0 && py <= inner_y1;
+        let in_mid_y = py >= mid_y0 && py <= mid_y1;
         for x in 0..width {
             let index = ((y * width + x) * 4) as usize;
             let px = x as f32 + 0.5;
-            let py = y as f32 + 0.5;
+            if (in_inner_y && px >= mid_x0 && px <= mid_x1)
+                || (in_mid_y && px >= inner_x0 && px <= inner_x1)
+            {
+                pixels[index + 3] = 255;
+                continue;
+            }
             let distance = sd_round_rect(px, py, panel_x, panel_y, panel_w, panel_h, radius);
             let outer = (0.5 - distance).clamp(0.0, 1.0);
             let inner = (0.5
@@ -1520,7 +1494,17 @@ unsafe extern "system" fn menu_wndproc(
             MENU_HWND.store(null_mut(), Ordering::SeqCst);
             LRESULT(0)
         }
-        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        _ => {
+            // Explorer broadcasts `TaskbarCreated` directly to top-level
+            // WndProcs when it restarts; re-register the icon if enabled.
+            let taskbar_created = TASKBAR_CREATED.load(Ordering::Relaxed);
+            if taskbar_created != 0 && msg == taskbar_created {
+                TRAY_ADDED.store(false, Ordering::SeqCst);
+                apply_visible(hwnd, TRAY_VISIBLE.load(Ordering::SeqCst));
+                return LRESULT(0);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
     }
 }
 
@@ -1595,7 +1579,17 @@ unsafe extern "system" fn tray_wndproc(
             PostQuitMessage(0);
             LRESULT(0)
         }
-        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        _ => {
+            // Explorer broadcasts `TaskbarCreated` directly to top-level
+            // WndProcs when it restarts; re-register the icon if enabled.
+            let taskbar_created = TASKBAR_CREATED.load(Ordering::Relaxed);
+            if taskbar_created != 0 && msg == taskbar_created {
+                TRAY_ADDED.store(false, Ordering::SeqCst);
+                apply_visible(hwnd, TRAY_VISIBLE.load(Ordering::SeqCst));
+                return LRESULT(0);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
     }
 }
 
@@ -1623,6 +1617,7 @@ fn tray_thread() {
             };
             let _ = RegisterClassW(&menu_class);
         });
+        TASKBAR_CREATED.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::SeqCst);
         let hwnd = match CreateWindowExW(
             windows::Win32::UI::WindowsAndMessaging::WINDOW_EX_STYLE(0),
             TRAY_CLASS,
@@ -1672,15 +1667,8 @@ fn tray_thread() {
         apply_visible(hwnd, visible);
         logging::info("tray_ready", json!({ "icon_visible": visible }));
 
-        let taskbar_created = RegisterWindowMessageW(w!("TaskbarCreated"));
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
-            if taskbar_created != 0 && msg.message == taskbar_created {
-                // Explorer restarted: re-add the icon if it should be visible.
-                TRAY_ADDED.store(false, Ordering::SeqCst);
-                apply_visible(hwnd, TRAY_VISIBLE.load(Ordering::SeqCst));
-                continue;
-            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -1751,8 +1739,8 @@ mod tests {
 
     #[test]
     fn tray_menu_layout_matches_main_menu_proportions() {
-        // 6 rows + 3 separators + 58 px header + 12 px panel padding.
-        assert_eq!(menu_height(), 325.0);
+        // 6 rows + 2 separators + 12 px panel padding (no title header).
+        assert_eq!(menu_height(), 258.0);
         assert_eq!(MENU_ENTRIES.len(), 8);
         let items = MENU_ENTRIES
             .iter()
@@ -1763,39 +1751,36 @@ mod tests {
 
     #[test]
     fn tray_menu_hit_testing_skips_separators_and_outside() {
-        // First row center (header + header separator + half row).
+        // First row center (panel top padding + half row).
         assert_eq!(
-            row_at_logical(50.0, PAD + HEADER_H + SEP_H + ROW_H * 0.5)
-                .map(|(_, action)| action),
+            row_at_logical(50.0, PAD + ROW_H * 0.5).map(|(_, action)| action),
             Some(TrayAction::Show)
         );
         // Row 2 is "Ẩn xuống tray".
         assert_eq!(
-            click_action_at_logical(
-                50.0,
-                PAD + HEADER_H + SEP_H + ROW_H * 1.5
-            ),
+            click_action_at_logical(50.0, PAD + ROW_H * 1.5),
             Some(TrayAction::Hide)
         );
         // The group separator just after the first two rows is not clickable.
-        let sep_y = PAD + HEADER_H + SEP_H + ROW_H * 2.0 + SEP_H * 0.5;
+        let sep_y = PAD + ROW_H * 2.0 + SEP_H * 0.5;
         assert!(row_at_logical(50.0, sep_y).is_none());
         // Autostart, logs, diagnostics, quit.
         assert_eq!(
-            click_action_at_logical(50.0, 177.0),
+            click_action_at_logical(50.0, 110.0),
             Some(TrayAction::ToggleAutostart)
         );
         assert_eq!(
-            click_action_at_logical(50.0, 215.0),
+            click_action_at_logical(50.0, 148.0),
             Some(TrayAction::OpenLogs)
         );
         assert_eq!(
-            click_action_at_logical(50.0, 253.0),
+            click_action_at_logical(50.0, 186.0),
             Some(TrayAction::WriteDiagnostics)
         );
-        assert_eq!(click_action_at_logical(50.0, 300.0), Some(TrayAction::Quit));
-        // Header and panel padding do not hit any row.
-        assert!(row_at_logical(50.0, 20.0).is_none());
+        assert_eq!(click_action_at_logical(50.0, 233.0), Some(TrayAction::Quit));
+        // Panel padding and outside coordinates do not hit any row.
+        assert!(row_at_logical(50.0, 2.0).is_none());
+        assert!(row_at_logical(50.0, 255.0).is_none());
         assert!(row_at_logical(2.0, 100.0).is_none());
         assert!(row_at_logical(300.0, 100.0).is_none());
     }

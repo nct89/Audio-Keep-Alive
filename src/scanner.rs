@@ -32,10 +32,6 @@ pub fn spawn_scanner(event_tx: Sender<AppEvent>, cmd_rx: Receiver<ScanCommand>) 
         });
 }
 
-fn digest_of(scan: &devices::ScanResult) -> String {
-    serde_json::to_string(&scan.devices).unwrap_or_default()
-}
-
 fn device_briefs(scan: &devices::ScanResult) -> Vec<serde_json::Value> {
     scan.devices
         .iter()
@@ -56,7 +52,7 @@ fn device_briefs(scan: &devices::ScanResult) -> Vec<serde_json::Value> {
 }
 
 fn run_scanner(event_tx: Sender<AppEvent>, cmd_rx: Receiver<ScanCommand>) {
-    let mut last_digest: Option<String> = None;
+    let mut last_devices: Option<Vec<devices::AudioDevice>> = None;
     let mut last_error: Option<String> = None;
     loop {
         let (seq, reason) = match cmd_rx.recv_timeout(AUTO_SCAN_INTERVAL) {
@@ -95,8 +91,7 @@ fn run_scanner(event_tx: Sender<AppEvent>, cmd_rx: Receiver<ScanCommand>) {
         match scan_outcome {
             Ok(scan) => {
                 let duration_ms = started.elapsed().as_millis() as u64;
-                let digest = digest_of(&scan);
-                let changed = last_digest.as_deref() != Some(digest.as_str());
+                let changed = last_devices.as_deref() != Some(scan.devices.as_slice());
                 if manual || changed {
                     if manual {
                         logging::info(
@@ -122,7 +117,7 @@ fn run_scanner(event_tx: Sender<AppEvent>, cmd_rx: Receiver<ScanCommand>) {
                             }),
                         );
                     }
-                    last_digest = Some(digest);
+                    last_devices = Some(scan.devices.clone());
                     last_error = None;
                     let _ = event_tx.send(AppEvent::Devices {
                         seq,

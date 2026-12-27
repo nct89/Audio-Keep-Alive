@@ -34,32 +34,49 @@ pub fn ensure_com() {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
 }
 
-/// The current default multimedia render endpoint id, e.g.
-/// `{0.0.0.00000000}.{endpoint-guid}`.
-pub fn default_render_endpoint_id() -> Option<String> {
-    unsafe {
-        let enumerator: IMMDeviceEnumerator =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?;
-        let id = device.GetId().ok()?;
-        id.to_string().ok()
-    }
+/// Reusable COM audio enumerator for a single device scan, avoiding repeated
+/// `CoCreateInstance(MMDeviceEnumerator)` calls per endpoint.
+pub struct AudioProbe {
+    enumerator: IMMDeviceEnumerator,
 }
 
-/// Sample rate of an endpoint's mix format. Returns None when probing fails.
-pub fn probe_mix_rate(endpoint_id: &str) -> Option<u32> {
-    unsafe {
+impl AudioProbe {
+    pub fn new() -> Option<Self> {
+        ensure_com();
         let enumerator: IMMDeviceEnumerator =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDevice(&HSTRING::from(endpoint_id)).ok()?;
-        let client: IAudioClient = device.Activate(CLSCTX_ALL, None).ok()?;
-        let format = client.GetMixFormat().ok()?;
-        if format.is_null() {
-            return None;
+            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()? };
+        Some(Self { enumerator })
+    }
+
+    /// The current default multimedia render endpoint id, e.g.
+    /// `{0.0.0.00000000}.{endpoint-guid}`.
+    pub fn default_render_endpoint_id(&self) -> Option<String> {
+        unsafe {
+            let device = self
+                .enumerator
+                .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                .ok()?;
+            let id = device.GetId().ok()?;
+            id.to_string().ok()
         }
-        let rate = (*format).nSamplesPerSec;
-        CoTaskMemFree(Some(format as *const core::ffi::c_void));
-        Some(rate)
+    }
+
+    /// Sample rate of an endpoint's mix format. Returns None when probing fails.
+    pub fn probe_mix_rate(&self, endpoint_id: &str) -> Option<u32> {
+        unsafe {
+            let device = self
+                .enumerator
+                .GetDevice(&HSTRING::from(endpoint_id))
+                .ok()?;
+            let client: IAudioClient = device.Activate(CLSCTX_ALL, None).ok()?;
+            let format = client.GetMixFormat().ok()?;
+            if format.is_null() {
+                return None;
+            }
+            let rate = (*format).nSamplesPerSec;
+            CoTaskMemFree(Some(format as *const core::ffi::c_void));
+            Some(rate)
+        }
     }
 }
 
@@ -73,6 +90,12 @@ pub struct Waveform {
 impl Waveform {
     pub fn new(profile: SignalProfile) -> Self {
         let frames = SAMPLE_RATE as usize;
+        if profile == SignalProfile::Silence {
+            return Self {
+                profile,
+                samples: vec![0.0; frames * CHANNELS as usize],
+            };
+        }
         let mut samples = Vec::with_capacity(frames * CHANNELS as usize);
         let two_pi = std::f64::consts::TAU;
         let gain_18k = 10f64.powf(-60.0 / 20.0) as f32;
@@ -107,12 +130,16 @@ impl Waveform {
 }
 
 fn fill_frames(dst: &mut [f32], wave: &[f32], position: &mut usize) {
-    let frames = dst.len() / CHANNELS as usize;
-    for frame in 0..frames {
-        let i = *position;
-        dst[frame * 2] = wave[i];
-        dst[frame * 2 + 1] = wave[i + 1];
-        *position += 2;
+    if wave.is_empty() || dst.is_empty() {
+        return;
+    }
+    let mut written = 0usize;
+    while written < dst.len() {
+        let avail = wave.len() - *position;
+        let take = (dst.len() - written).min(avail);
+        dst[written..written + take].copy_from_slice(&wave[*position..*position + take]);
+        written += take;
+        *position += take;
         if *position >= wave.len() {
             *position = 0;
         }
@@ -332,5 +359,15 @@ mod tests {
         let b = Waveform::new(SignalProfile::AudibleGuard).peak();
         assert!(b > a);
         assert!(b < 0.01);
+    }
+
+    #[test]
+    fn fill_frames_wraps_cleanly_across_buffer_boundary() {
+        let wave = [1.0, 1.0, 2.0, 2.0, 3.0, 3.0];
+        let mut pos = 4;
+        let mut dst = [0.0; 8];
+        fill_frames(&mut dst, &wave, &mut pos);
+        assert_eq!(dst, [3.0, 3.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0]);
+        assert_eq!(pos, 0);
     }
 }

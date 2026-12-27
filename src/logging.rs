@@ -25,29 +25,76 @@ const ROTATE_AT_BYTES: u64 = 5_000_000;
 /// under `field_<name>` while the envelope stays authoritative.
 const RESERVED_FIELDS: [&str; 6] = ["ts", "level", "event", "session", "seq", "pid"];
 
+struct RotatingFile {
+    path: PathBuf,
+    file: Option<File>,
+    bytes: u64,
+    max_bytes: u64,
+}
+
+impl RotatingFile {
+    fn open(path: PathBuf, max_bytes: u64) -> std::io::Result<Self> {
+        rotate_if_large(&path, max_bytes);
+        let file = open_append(&path)?;
+        let bytes = file.metadata().map(|m| m.len()).unwrap_or(0);
+        Ok(Self {
+            path,
+            file: Some(file),
+            bytes,
+            max_bytes,
+        })
+    }
+
+    fn write_raw_line(&mut self, line: &str) {
+        let incoming = line.len() as u64 + 1;
+        if self.bytes.saturating_add(incoming) > self.max_bytes && self.bytes > 0 {
+            // Close the handle before renaming — required on Windows.
+            self.file = None;
+            rotate_now(&self.path);
+            match open_append(&self.path) {
+                Ok(file) => {
+                    self.file = Some(file);
+                    self.bytes = 0;
+                }
+                Err(_) => return,
+            }
+        }
+        if let Some(file) = self.file.as_mut() {
+            if writeln!(file, "{line}").is_ok() {
+                let _ = file.flush();
+                self.bytes = self.bytes.saturating_add(incoming);
+            }
+        }
+    }
+}
+
 struct Logger {
     log_dir: PathBuf,
     events_path: PathBuf,
     text_path: PathBuf,
     session: String,
     seq: AtomicU64,
-    jsonl: Mutex<File>,
-    text: Mutex<File>,
+    jsonl: Mutex<RotatingFile>,
+    text: Mutex<RotatingFile>,
     console: bool,
 }
 
 static LOGGER: OnceLock<Logger> = OnceLock::new();
 
-fn rotate_if_large(path: &Path) {
+fn rotate_now(path: &Path) {
+    let mut previous = path.as_os_str().to_os_string();
+    previous.push(".prev");
+    let previous = PathBuf::from(previous);
+    let _ = fs::remove_file(&previous);
+    let _ = fs::rename(path, &previous);
+}
+
+fn rotate_if_large(path: &Path, max_bytes: u64) {
     let too_large = fs::metadata(path)
-        .map(|m| m.len() > ROTATE_AT_BYTES)
+        .map(|m| m.len() > max_bytes)
         .unwrap_or(false);
     if too_large {
-        let mut previous = path.as_os_str().to_os_string();
-        previous.push(".prev");
-        let previous = PathBuf::from(previous);
-        let _ = fs::remove_file(&previous);
-        let _ = fs::rename(path, &previous);
+        rotate_now(path);
     }
 }
 
@@ -63,10 +110,10 @@ pub fn init(log_dir: &Path, console: bool) -> Result<PathBuf, String> {
     fs::create_dir_all(log_dir).map_err(|e| format!("create log dir {}: {e}", log_dir.display()))?;
     let events_path = log_dir.join("events.jsonl");
     let text_path = log_dir.join("audio-keepalive.log");
-    rotate_if_large(&events_path);
-    rotate_if_large(&text_path);
-    let jsonl = open_append(&events_path).map_err(|e| format!("open {}: {e}", events_path.display()))?;
-    let text = open_append(&text_path).map_err(|e| format!("open {}: {e}", text_path.display()))?;
+    let jsonl = RotatingFile::open(events_path.clone(), ROTATE_AT_BYTES)
+        .map_err(|e| format!("open {}: {e}", events_path.display()))?;
+    let text = RotatingFile::open(text_path.clone(), ROTATE_AT_BYTES)
+        .map_err(|e| format!("open {}: {e}", text_path.display()))?;
 
     let session = format!(
         "{}-{}",
@@ -90,13 +137,11 @@ pub fn init(log_dir: &Path, console: bool) -> Result<PathBuf, String> {
     // Make a visible separator in the human-readable log for each launch.
     if let Some(logger) = LOGGER.get() {
         if let Ok(mut f) = logger.text.lock() {
-            let _ = writeln!(
-                f,
+            f.write_raw_line(&format!(
                 "\n===== Audio Keep-Alive session {} (pid {}) =====",
                 logger.session,
                 std::process::id()
-            );
-            let _ = f.flush();
+            ));
         }
         info(
             "logging_started",
@@ -153,8 +198,7 @@ fn write_line(level: &str, event: &str, fields: Value) {
 
     let json_line = serde_json::to_string(&Value::Object(object.clone())).unwrap_or_default();
     if let Ok(mut file) = logger.jsonl.lock() {
-        let _ = writeln!(file, "{json_line}");
-        let _ = file.flush();
+        file.write_raw_line(&json_line);
     }
 
     let mut extras = Vec::new();
@@ -178,8 +222,7 @@ fn write_line(level: &str, event: &str, fields: Value) {
         }
     );
     if let Ok(mut file) = logger.text.lock() {
-        let _ = writeln!(file, "{text_line}");
-        let _ = file.flush();
+        file.write_raw_line(&text_line);
     }
     if logger.console {
         println!("{text_line}");
@@ -254,5 +297,32 @@ mod tests {
         // Non-colliding event fields work as before.
         assert_eq!(object["scan_seq"], json!(1));
         assert_eq!(object["reason"], json!("manual"));
+    }
+
+    #[test]
+    fn rotating_file_rotates_at_runtime_on_windows() {
+        let dir = std::env::temp_dir().join(format!(
+            "audio-keep-alive-log-rot-{}",
+            std::process::id()
+        ));
+        let _ = fs::create_dir_all(&dir);
+        let path = dir.join("test.log");
+        let prev = dir.join("test.log.prev");
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(&prev);
+
+        let mut rf = RotatingFile::open(path.clone(), 40).expect("open rotating file");
+        rf.write_raw_line("first line twenty five!!");
+        rf.write_raw_line("second line triggers rotate!");
+        drop(rf);
+
+        let prev_text = fs::read_to_string(&prev).expect("rotated prev file exists");
+        let curr_text = fs::read_to_string(&path).expect("current file exists");
+        assert!(prev_text.contains("first line"));
+        assert!(curr_text.contains("second line"));
+
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(&prev);
+        let _ = fs::remove_dir(&dir);
     }
 }

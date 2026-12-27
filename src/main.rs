@@ -32,9 +32,8 @@ use scanner::ScanCommand;
 use serde_json::json;
 use settings::{AppSettings, SignalProfile};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 use theme::{Palette, ThemeMode};
 
@@ -46,8 +45,8 @@ const DEVICE_ROW_GAP: f32 = 10.0;
 const SCAN_BTN_W: f32 = 108.0;
 const DEVICE_SELECTOR_W: f32 =
     theme::WINDOW_W - BODY_PAD_X * 2.0 - DEVICE_ROW_GAP - SCAN_BTN_W;
-const TITLEBAR_H: f32 = 50.0;
-const CAPTION_BTN_W: f32 = 34.0;
+const TITLEBAR_H: f32 = 52.0;
+const CAPTION_BTN_SIZE: f32 = 28.0;
 const THEME_TOGGLE_W: f32 = 114.0;
 const THEME_TOGGLE_H: f32 = 28.0;
 const THEME_SEGMENT_W: f32 = 54.0;
@@ -95,9 +94,9 @@ struct ThemeAnimation {
 }
 
 struct AppView {
-    incoming: Arc<Mutex<Receiver<AppEvent>>>,
     scan_tx: Sender<ScanCommand>,
     engine_tx: Sender<EngineCommand>,
+    last_saved_settings: Option<AppSettings>,
     devices: Vec<AudioDevice>,
     selected_id: Option<String>,
     scan_seq: u64,
@@ -150,9 +149,9 @@ impl AppView {
             EnginePhase::Off
         };
         let view = Self {
-            incoming: Arc::new(Mutex::new(incoming)),
             scan_tx,
             engine_tx,
+            last_saved_settings: Some(settings.clone()),
             devices: Vec::new(),
             selected_id: settings.selected_device_id.clone(),
             scan_seq: 1,
@@ -179,7 +178,7 @@ impl AppView {
             theme_anim: None,
             theme_anim_generation: 0,
         };
-        view.pump(cx);
+        Self::start_pump(incoming, cx);
         let _ = view.scan_tx.send(ScanCommand::Scan {
             seq: view.scan_seq,
             reason: "startup".into(),
@@ -214,17 +213,18 @@ impl AppView {
         );
         // One-time trim after the initial render has settled. This frees
         // resident pages while keeping private commit/state untouched.
-        let _ = std::thread::Builder::new()
-            .name("startup-trim".into())
-            .spawn(|| {
-                std::thread::sleep(Duration::from_secs(10));
-                // Never trim while minimized: GPUI may keep touching its pages
-                // for the taskbar thumbnail, which would cause page-fault churn.
-                // Hidden-to-tray already trims in `hide_main_window`.
-                if winutil::main_window_active() {
-                    winutil::trim_working_set();
-                }
-            });
+        cx.spawn(async move |_, cx| {
+            cx.background_executor()
+                .timer(Duration::from_secs(10))
+                .await;
+            // Never trim while minimized: GPUI may keep touching its pages
+            // for the taskbar thumbnail, which would cause page-fault churn.
+            // Hidden-to-tray already trims in `hide_main_window`.
+            if winutil::main_window_active() {
+                winutil::trim_working_set();
+            }
+        })
+        .detach();
         logging::info(
             "app_view_ready",
             json!({
@@ -241,24 +241,19 @@ impl AppView {
         view
     }
 
-    fn pump(&self, cx: &mut Context<Self>) {
-        let incoming = Arc::clone(&self.incoming);
+    fn start_pump(mut incoming: Receiver<AppEvent>, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             loop {
-                let rx = Arc::clone(&incoming);
-                let event = cx
+                let (rx, event) = cx
                     .background_executor()
                     .spawn(async move {
-                        rx.lock()
-                            .unwrap_or_else(|error| error.into_inner())
-                            .recv_timeout(Duration::from_millis(150))
-                            .ok()
+                        let event = incoming.recv().ok();
+                        (incoming, event)
                     })
                     .await;
-                // Idle pump ticks (no AppEvent) must not schedule a foreground
-                // update: while the window is hidden the UI should stay asleep.
+                incoming = rx;
                 let Some(event) = event else {
-                    continue;
+                    break;
                 };
                 let alive = this.update(cx, |view, cx| view.handle_event(event, cx));
                 if alive.is_err() {
@@ -321,6 +316,7 @@ impl AppView {
                 TrayAction::Show => {
                     let shown = winutil::show_main_window();
                     logging::info("tray_action", json!({ "action": "show", "shown": shown }));
+                    let _ = self.engine_tx.send(EngineCommand::RequestSnapshot);
                     cx.notify();
                 }
                 TrayAction::Hide => {
@@ -746,8 +742,13 @@ impl AppView {
         }
     }
 
-    fn save_settings(&self) {
-        settings::save_logged(&self.build_settings());
+    fn save_settings(&mut self) {
+        let next = self.build_settings();
+        if self.last_saved_settings.as_ref() == Some(&next) {
+            return;
+        }
+        settings::save_logged(&next);
+        self.last_saved_settings = Some(next);
     }
 
     fn toggle_overlay(&mut self, next: Overlay, cx: &mut Context<Self>) {
@@ -960,29 +961,41 @@ impl AppView {
             cpu_percent: self.cpu_percent,
             profile: format!("{:?}", self.profile),
         };
-        logging::info(
-            "diagnostic_snapshot",
-            json!({
-                "action": "user_requested",
-                "version": env!("CARGO_PKG_VERSION"),
-                "enabled": self.enabled,
-                "autostart": self.autostart,
-                "selected_id": self.selected_id,
-                "devices": self.devices,
-                "engine": snapshot,
-                "last_scan_duration_ms": self.last_scan_duration_ms,
-                "power": devices::power_diagnostics(),
-                "settings_path": settings::settings_path(),
-                "log_paths": logging::paths(),
-            }),
-        );
-        logging::info("ui_action", json!({ "action": "write_diagnostics" }));
-        if let Err(error) = winutil::open_folder(&self.log_dir) {
-            logging::error("open_log_folder_failed", json!({ "error": error }));
-        }
+        let enabled = self.enabled;
+        let autostart = self.autostart;
+        let selected_id = self.selected_id.clone();
+        let devices = self.devices.clone();
+        let last_scan_duration_ms = self.last_scan_duration_ms;
+        let log_dir = self.log_dir.clone();
         self.status_notice = Some("Đã ghi chẩn đoán vào log.".into());
         self.overlay = Overlay::None;
         cx.notify();
+        // `power_diagnostics` spawns 3 `powercfg` subprocesses; run off the UI
+        // thread so clicking the menu item never stalls GPUI rendering.
+        cx.background_executor()
+            .spawn(async move {
+                logging::info(
+                    "diagnostic_snapshot",
+                    json!({
+                        "action": "user_requested",
+                        "version": env!("CARGO_PKG_VERSION"),
+                        "enabled": enabled,
+                        "autostart": autostart,
+                        "selected_id": selected_id,
+                        "devices": devices,
+                        "engine": snapshot,
+                        "last_scan_duration_ms": last_scan_duration_ms,
+                        "power": devices::power_diagnostics(),
+                        "settings_path": settings::settings_path(),
+                        "log_paths": logging::paths(),
+                    }),
+                );
+                logging::info("ui_action", json!({ "action": "write_diagnostics" }));
+                if let Err(error) = winutil::open_folder(&log_dir) {
+                    logging::error("open_log_folder_failed", json!({ "error": error }));
+                }
+            })
+            .detach();
     }
 
     fn on_toggle_autostart(&mut self, cx: &mut Context<Self>) {
@@ -1135,8 +1148,9 @@ impl AppView {
         let p = self.palette();
         let minimize = div()
             .id("window-minimize")
-            .w(px(CAPTION_BTN_W))
-            .h_full()
+            .w(px(CAPTION_BTN_SIZE))
+            .h(px(CAPTION_BTN_SIZE))
+            .rounded(px(7.))
             .flex()
             .items_center()
             .justify_center()
@@ -1167,11 +1181,12 @@ impl AppView {
                 }
                 cx.notify();
             }))
-            .child(icons::icon_centered("minus", rgb(p.title_button_icon), 15.));
+            .child(icons::icon_centered("minus", rgb(p.title_button_icon), 14.));
         let close = div()
             .id("window-close")
-            .w(px(CAPTION_BTN_W))
-            .h_full()
+            .w(px(CAPTION_BTN_SIZE))
+            .h(px(CAPTION_BTN_SIZE))
+            .rounded(px(7.))
             .flex()
             .items_center()
             .justify_center()
@@ -1200,14 +1215,15 @@ impl AppView {
                     window.remove_window();
                 }
             }))
-            .child(icons::icon_centered("close", rgb(p.title_button_icon), 15.));
+            .child(icons::icon_centered("close", rgb(p.title_button_icon), 14.));
         div()
             .h(px(TITLEBAR_H))
+            .pr(px(BODY_PAD_X))
             .flex()
             .items_center()
-            .pl(px(14.))
             .child(
                 div()
+                    .pl(px(BODY_PAD_X))
                     .flex()
                     .items_center()
                     .gap(px(8.))
@@ -1268,8 +1284,9 @@ impl AppView {
                     ),
             )
             .child(self.theme_toggle(cx))
-            .child(div().w(px(6.)))
+            .child(div().w(px(8.)))
             .child(minimize)
+            .child(div().w(px(4.)))
             .child(close)
     }
 

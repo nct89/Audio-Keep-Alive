@@ -305,11 +305,14 @@ fn read_render_endpoints(probe_audio: bool) -> Result<Vec<RawEndpoint>, String> 
     let root = hklm
         .open_subkey(MM_RENDER_ROOT)
         .map_err(|e| format!("open {MM_RENDER_ROOT}: {e}"))?;
-    let default_id = if probe_audio {
-        crate::audio::default_render_endpoint_id()
+    let probe = if probe_audio {
+        crate::audio::AudioProbe::new()
     } else {
         None
     };
+    let default_id = probe
+        .as_ref()
+        .and_then(|p| p.default_render_endpoint_id());
     let mut result = Vec::new();
 
     for key_name in root.enum_keys().flatten() {
@@ -321,6 +324,11 @@ fn read_render_endpoints(probe_audio: bool) -> Result<Vec<RawEndpoint>, String> 
         };
         let state: u32 = key.get_value("DeviceState").unwrap_or(0);
         let active = (state & 1) == 1;
+        // Watchdog mode only inspects active endpoints; skip disconnected keys
+        // before opening `Properties` or reading device interface paths.
+        if !probe_audio && !active {
+            continue;
+        }
         let Ok(props) = key.open_subkey("Properties") else {
             continue;
         };
@@ -367,7 +375,7 @@ fn read_render_endpoints(probe_audio: bool) -> Result<Vec<RawEndpoint>, String> 
                 .map(|id| id.eq_ignore_ascii_case(&endpoint_id))
                 .unwrap_or(false);
         let sample_rate = if probe_audio && active {
-            crate::audio::probe_mix_rate(&endpoint_id)
+            probe.as_ref().and_then(|p| p.probe_mix_rate(&endpoint_id))
         } else {
             None
         };
