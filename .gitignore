@@ -1,0 +1,10 @@
+/target/
+/dist/
+/logs/
+/settings.json
+*.log
+*.jsonl
+/gemini-code-*
+*.bak
+/.vscode/
+/.idea/
