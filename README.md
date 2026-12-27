@@ -6,7 +6,7 @@
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#cài-đặt"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.0-0D7BD9?style=flat-square" alt="v1.0.0"></a>
-    <a href="#cài-đặt"><img src="https://img.shields.io/badge/portable_exe-10.6_MB-2A955D?style=flat-square" alt="10.6 MB"></a>
+    <a href="#cài-đặt"><img src="https://img.shields.io/badge/portable_exe-5.6_MB-2A955D?style=flat-square" alt="5.6 MB"></a>
     <a href="#kiểm-thử-và-giới-hạn"><img src="https://img.shields.io/badge/tests-14_passing-2A955D?style=flat-square" alt="14 tests"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blueviolet?style=flat-square" alt="AGPL-3.0-or-later"></a>
   </p>
@@ -34,7 +34,7 @@
 
 **Audio Keep-Alive** là ứng dụng desktop **Windows 11** viết bằng **Rust + GPUI**. Khi không có nhạc/video đang phát, nhiều loa và tai nghe Bluetooth tự tắt sau một thời gian không có tín hiệu (ví dụ loa LG SP2 tự tắt sau 15 phút). Audio Keep-Alive giữ một luồng **WASAPI shared mode** gần như im lặng tới đúng thiết bị bạn chọn để thiết bị luôn "thức" — không cần mở nhạc, không độc quyền âm thanh, không đổi thiết bị mặc định hay âm lượng.
 
-- **Tải về:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~10,6 MB, portable, không cần cài đặt)
+- **Tải về:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5,6 MB, portable, không cần cài đặt)
 - **Nền tảng:** Windows 11 64-bit · **Ngôn ngữ:** Rust (GPUI) · **Giấy phép:** AGPL-3.0-or-later · **Bản:** v1.0.0
 - **Tài liệu chi tiết:** [Kiến trúc](docs/ARCHITECTURE.md) · [Ghi log](docs/LOGGING.md) · [Báo cáo kiểm thử](docs/TEST-REPORT.md) *(tiếng Việt)*
 
@@ -54,8 +54,8 @@
 - **Giao diện GPUI:** cửa sổ 560×360, logo/titlebar căn chỉnh, dropdown thiết bị, menu; nút **Sáng/Tối** có animation 220 ms và mặc định theo Windows.
 - **Menu tray đồng bộ:** popup GDI+ cùng phong cách Menu trong cửa sổ chính (header, icon, check, hover, bo góc, bóng), tự theo Sáng/Tối của Windows.
 - **Tray + Khởi động cùng Windows:** icon tray chỉ xuất hiện khi bật autostart; chạy với `--autostart` sẽ ẩn xuống tray; khi autostart bật, cả `×` và `—` đều ẩn xuống tray; mở lại bằng icon tray hoặc shortcut.
-- **Tối ưu tài nguyên:** engine 80 ms, giám sát endpoint 1 giây chỉ đọc registry, tự quét 5 giây và tạm dừng khi ẩn, không vẽ UI khi ẩn, trim working set khi ẩn/khởi động, release LTO.
-- **Gọn nhẹ:** một file `.exe` portable ~10,6 MB; không installer, không service/driver, không cần quyền Admin, không kết nối mạng, không telemetry.
+- **Tối ưu tài nguyên:** engine 80 ms, giám sát endpoint 1 giây chỉ đọc registry, tự quét 5 giây và tạm dừng khi ẩn, không vẽ UI khi ẩn, trim working set khi ẩn/khởi động; release dùng `opt-level="z"`, full LTO, `panic="abort"`.
+- **Gọn nhẹ:** một file `.exe` portable ~5,6 MB; không installer, không service/driver, không cần quyền Admin, không kết nối mạng, không telemetry.
 - **Log có cấu trúc:** JSONL + text, xoay vòng 5 MB, heartbeat 60 giây, chẩn đoán hệ thống, CLI `--scan` / `--console`.
 
 <p align="center">
@@ -86,7 +86,7 @@
 ### Tải bản phát hành (khuyến nghị)
 
 1. Cần **Windows 11 64-bit** và một thiết bị âm thanh (Bluetooth A2DP hoặc loa có dây) đang hoạt động.
-2. Tải [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~10,6 MB) hoặc mở [trang Releases](https://github.com/nct89/Audio-Keep-Alive/releases/latest).
+2. Tải [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5,6 MB) hoặc mở [trang Releases](https://github.com/nct89/Audio-Keep-Alive/releases/latest).
 3. Đặt file ở thư mục bất kỳ và chạy trực tiếp. Không cần cài đặt, không cần quyền Admin.
 4. Bản phát hành **chưa ký số**, nên Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway** nếu bạn tải file từ Releases chính thức của repo này.
 
@@ -157,7 +157,7 @@ Dữ liệu được lưu tại `AUDIO_KEEP_ALIVE_HOME` nếu đặt; nếu khô
 
 | Chỉ số | Trước tối ưu | Bản tối ưu |
 | --- | --- | --- |
-| Kích thước exe | 12,0 MB | **10,6 MB** (−12%) |
+| Kích thước exe | 12,0 MB | **5,6 MB** (−53%) |
 | Working Set khi cửa sổ hiện, idle | 85,8 MB | **13–17 MB** khi vừa hiện (có thể ~24–25 MB sau khi kéo cửa sổ nhiều) |
 | Working Set khi ẩn tray | 85,7 MB | **4–6 MB** |
 | Private commit | 64,1 MB | **63–65 MB** (sàn của GPUI + Direct3D/GPU stack) |
@@ -167,7 +167,8 @@ Dữ liệu được lưu tại `AUDIO_KEEP_ALIVE_HOME` nếu đặt; nếu khô
 - **Cách tiết kiệm nhất:** bật **Khởi động cùng Windows**, rồi đóng cửa sổ bằng `×` hoặc `—` để app nằm dưới tray. Khi cần thoát hẳn, dùng **Menu → Thoát**.
 - **Private commit ~63 MB** là bộ nhớ nền của GPUI + Direct3D; muốn giảm sâu hơn phải thay bộ UI. Working set (RAM resident) mới là phần giảm mạnh nhất.
 - Đo CPU dao động đáng kể theo tải máy và thao tác tay; kéo cửa sổ liên tục có thể làm CPU tăng tạm thời. Menu tray chỉ vẽ khi mở (GDI+ khởi tạo lần đầu), thêm ~40 KB vào exe và không chạy timer khi đóng.
-- Chi tiết phép đo, nhiễu và giới hạn: [TEST-REPORT.md](docs/TEST-REPORT.md) mục 11–12.
+- **Tối ưu kích thước:** bản release dùng `opt-level = "z"`, `lto = "fat"`, `panic = "abort"`, `strip = true` — exe giảm từ 10,6 MB (bản opt-level 3/thin LTO) xuống **5,6 MB** (−47%). Đổi lại, nếu xảy ra panic bất ngờ app dừng ngay thay vì unwind; tính năng và mức RAM/CPU giữ nguyên.
+- Chi tiết phép đo, nhiễu và giới hạn: [TEST-REPORT.md](docs/TEST-REPORT.md) mục 11–13.
 
 ## Kiến trúc
 
@@ -225,7 +226,7 @@ Trước khi đăng log lên GitHub Issues, hãy xóa/che tên thiết bị, đ�
 
 ## Kiểm thử và giới hạn
 
-- **14/14 unit test pass** (`cargo test --bin AudioKeepAlive`), release 0 warning, LTO bật; kiểm tra trên Windows 11 x64.
+- **14/14 unit test pass** (`cargo test --bin AudioKeepAlive`), release 0 warning, full LTO + `opt-level="z"` + `panic="abort"`; kiểm tra trên Windows 11 x64. Bản release dùng `panic="abort"` (nếu panic app dừng ngay) và đã smoke-test GUI/tray/stream đạt.
 - Đã kiểm chứng thực tế trên loa **LG SP2(B2)** A2DP 48 kHz: bốn trạng thái, dropdown/menu, tray, autostart, Sáng/Tối, menu tray tự vẽ; WASAPI stream 48 kHz thật; soak 15–31 phút trên các bản trước với 0 lỗi/mất kết nối. Báo cáo chi tiết (tiếng Việt, đã ẩn danh): [TEST-REPORT.md](docs/TEST-REPORT.md).
 - **Không phải mọi thiết bị đều hành xử giống nhau:** bộ đếm tự tắt nằm ở firmware từng loa/tai nghe. App chỉ giữ tín hiệu đầu vào; không chống được hết pin, hộp sạc, tháo tai nghe, công tắc nguồn, PC ngủ/hibernate hoặc firmware bỏ qua tín hiệu.
 - **Chưa kiểm chứng đầy đủ:** các model tai nghe TWS khác, DPI/màn hình khác, Windows 10, high-contrast/screen reader; bản release chưa ký số. Kiểm tra trên thiết bị của bạn trước khi phụ thuộc hoàn toàn.

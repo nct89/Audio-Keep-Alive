@@ -329,14 +329,14 @@ Trên máy này: `<project>\settings.json`, `<project>\logs\events.jsonl`, `<pro
   - Thread `startup-trim`: sau 10 s, **chỉ trim nếu cửa sổ đang active**.
   - Nút **thu nhỏ** khi autostart bật chuyển sang ẩn tray (xem 15.2/16.3) để tránh trạng thái minimized.
 - **Working set (`winutil.rs`):** `trim_working_set()` gọi `SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX)`; được gọi trong `hide_main_window()` (mọi đường ẩn: ×, — khi autostart bật, tray → Ẩn, `--autostart` ẩn lúc mở) và bởi startup-trim. **Không trim khi minimized**. Trim chỉ trả trang cho OS, không mất dữ liệu/không đổi audio; các trang cần thiết sẽ page-in khi hiện lại.
-- **Release profile (`Cargo.toml`):** `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `debug = false`, `strip = true`. Build đầy đủ mất ~2 phút 22 giây; relink ~31 giây. Binary 12.039.168 → 10.593.280 byte (−12,0 %).
+- **Release profile (`Cargo.toml`):** giai đoạn tối ưu hiệu năng dùng `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `debug = false`, `strip = true`; build đầy đủ ~2 phút 22 giây, relink ~31 giây, binary 12.039.168 → 10.593.280 byte (−12,0 %). Bản phát hành cuối dùng thêm tối ưu kích thước: **`opt-level = "z"`, `lto = "fat"`, `panic = "abort"`**, giữ `strip = true`, `codegen-units = 1` → **5.596.160 byte**; chi tiết và đánh đổi ở mục 18.
 - **Không đổi:** WASAPI shared 48 kHz, waveform, buffer 200 ms, reconnect/backoff, tray, giao diện, logic điều khiển. Bản tối ưu 28C vẫn **11/11 unit test pass**, release 0 warning; bản menu tray 69131023 sau đó có **14/14** test (mục 17).
 
 ### 16.2. Kết quả đo (cùng máy, 14 CPU logic, LG SP2 đang chạy)
 
 | Chỉ số | Baseline B364 (PID 23228) | Bản cuối 28C04A1D (PID 1764) |
 | --- | --- | --- |
-| Kích thước exe | 12.039.168 byte | **10.593.280 byte** (−12,0 %) |
+| Kích thước exe | 12.039.168 byte | **10.593.280 byte** (−12,0 %); bản phát hành cuối 5.596.160 byte — mục 18 |
 | Cửa sổ hiện, idle: Working Set | 85,8 MB | **13–17 MB** khi vừa hiện; **24,5 MB** sau khi kéo cửa sổ nhiều |
 | Cửa sổ hiện, idle: Private commit | 64,1 MB | **63,1–63,5 MB** |
 | Cửa sổ hiện, idle: CPU | 1,09 % một nhân (mẫu 20 s) | **0,10 / 1,15 / 2,29 %** (3 mẫu 15 s lúc mới mở); **2,34 %** (8 s sau tương tác, 13:25:56; heartbeat 1,5 % rồi **0,0 %** lúc 13:26:44); có mẫu 0,0 % khi cửa sổ hiện nhưng không foreground |
@@ -359,6 +359,7 @@ Trên máy này: `<project>\settings.json`, `<project>\logs\events.jsonl`, `<pro
 - Muốn giải phóng hoàn toàn RAM/CPU: **Menu → Thoát** hoặc tray → **Thoát** (đồng thời dừng stream).
 - Khi cửa sổ hiện và đang được kéo, GPUI repaint liên tục → CPU tăng tạm thời 30–70 % một nhân; không phải mức idle. Nếu cần tối ưu sâu hơn nữa cho trạng thái hiện, hướng khả thi là giảm tần suất snapshot UI (1 s → 2 s) hoặc thay UI GPUI; chưa làm vì giảm trải nghiệm cập nhật uptime/giữ nguyên giao diện.
 - **Bản 69131023 (thêm menu tray, mục 17):** exe tăng 40.448 byte so với 28C (10.593.280 → 10.633.728); GDI+ chỉ khởi tạo lần đầu khi mở menu; khi menu đóng không còn timer/capture. Đo nhanh sau khi dùng menu (cùng máy): idle **0,39 %** một nhân, WS 20,5 MB, Private 63,9 MB, 31 thread, 409 handle; chưa đo lại toàn bộ ma trận hiệu năng cho bản này.
+- **Bản phát hành v1.0.0 (size-optimized, mục 18):** chuyển release profile sang `opt-level="z"`, `lto="fat"`, `panic="abort"`, giữ `strip`/`codegen-units=1`; exe giảm từ 10.624.512 xuống **5.596.160 byte** (−47,0 %), 14/14 test pass, smoke test GUI/tray/stream đạt. Đổi lại, panic bất ngờ sẽ dừng app ngay thay vì unwind; chưa đo lại toàn bộ ma trận hiệu năng.
 
 Chi tiết kiểm thử và số liệu gốc: [TEST-REPORT.md](TEST-REPORT.md) mục 11. Hướng dẫn sử dụng/tray: [README.md](../README.md).
 
@@ -407,3 +408,55 @@ Thay menu context mặc định của Win32 bằng popup cùng ngôn ngữ thi�
 - Mã: `src/tray.rs` (viết lại menu + renderer + input + fallback), `src/events.rs` (mở rộng `TrayAction`), `src/main.rs` (xử lý 3 action tray mới), `Cargo.toml` (bật feature `Win32_Graphics_Gdi`, `Win32_Graphics_GdiPlus`, `Win32_UI_HiDpi`, `Win32_UI_Input_KeyboardAndMouse`; không thêm crate).
 - Ảnh: `docs/screenshots/09-tray-menu-dark.png`, `10-tray-menu-light.png` (298×361, crop từ cửa sổ popup trên nền app; ảnh Sáng chụp bằng QA override).
 - Tài liệu: `README.md` (mục Menu tray, ảnh), `docs/ARCHITECTURE.md` (mục 2/3/12/15.2/17), `docs/LOGGING.md` (`tray_menu_opened`, `tray_action`, `tray_error`), `docs/TEST-REPORT.md` (mục 12).
+
+## 18. Tối ưu kích thước bản phát hành (27/12/2026)
+
+### 18.1. Lý do & cấu hình
+
+File release 10,6 MB chủ yếu là mã/dữ liệu của GPUI + wgpu/naga + text/SVG/image/windows-rs được link tĩnh (mã app chỉ ~238 KB; icon 98 KB; không có ảnh mockup trong exe). Sau khi đo, đã thử và áp dụng profile release ưu tiên kích thước:
+
+```toml
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+debug = false
+strip = true
+panic = "abort"
+```
+
+So với profile trước (`opt-level = 3`, `lto = "thin"`), chỉ đổi 3 thông số: `opt-level`, `lto`, `panic`; mã nguồn, dependency, tính năng và giao diện không đổi.
+
+### 18.2. Kết quả đo
+
+| Chỉ số | Bản thường (`opt-level=3`, thin LTO) | Bản tối ưu kích thước |
+| --- | ---: | ---: |
+| Kích thước exe | 10.624.512 byte (10,62 MB / 10,13 MiB) | **5.596.160 byte (5,60 MB / 5,34 MiB)** |
+| Mức giảm | — | **−4.998.352 byte (−47,0 %)** |
+| `.text` (mã máy) | 7.654 KB | **3.797 KB** |
+| `.rdata` | 2.229 KB | **1.300 KB** |
+| `.pdata` | 226 KB | **101 KB** |
+| `.data` / `.rsrc` / `.reloc` | 130 / 98 / 38 KB | 130 / 98 / 38 KB |
+| Build sạch | ~2m26s (bản remap) | ~2m14s |
+| Debug build (tham khảo) | 28,8 MiB | — |
+
+Hash bản thử ban đầu (build bằng biến môi trường): `D4ACF21D…E181FEFD`; bản release cuối sau khi đưa profile vào `Cargo.toml` (cùng kích thước, timestamp/PE header khác): **`8DBB929F…92B3FD`**, 5.596.160 byte. Release `v1.0.0` đã thay asset cũ 6976… bằng bản này; README/badge ghi ~5,6 MB.
+
+### 18.3. Kiểm chứng
+
+- `cargo test --bin AudioKeepAlive`: **14/14 pass**; release 0 warning. Build release remap không còn username/MAC/endpoint/token trong binary (còn 1 chuỗi đường dẫn dự án build do `CARGO_MANIFEST_DIR` của app_home, không phải thông tin cá nhân).
+- `--scan`: exit 0, đủ 3 thiết bị, 8 ms.
+- Chạy GUI thật (bản thử 5,6 MB): cửa sổ hiện, tray icon/autostart, menu tray GDI+ mở/đóng với foreground đúng, stream tự mở ~0,8 giây, session audio Active; **26 sự kiện, 0 WARN/ERROR**, thoát sạch.
+- Đo nhanh bản thử khi hiện + mở menu tray: WS ~14 MB, Private ~66,5 MB, CPU 8 giây ~0,78 % một nhân; cùng code nên RAM/CPU dự kiến tương đương bản thường.
+- **Chưa soak dài** và chưa đo lại toàn bộ ma trận CPU/animation cho bản tối ưu kích thước.
+
+### 18.4. Đánh đổi
+
+- **`panic = "abort"`**: nếu có panic bất ngờ, app dừng ngay thay vì unwind; bình thường không ảnh hưởng. Đây là đánh đổi chính khi chọn bản 5,6 MB.
+- **`opt-level = "z"`**: ưu tiên kích thước code; chưa thấy chậm rõ rệt trong smoke test, nhưng chưa benchmark animation/CPU chi tiết.
+- **`lto = "fat"`**: build sạch lâu hơn thin LTO; phù hợp release hơn là vòng lặp phát triển.
+- Muốn giảm sâu hơn nữa phải cắt dependency của GPUI (image codecs/SVG/wgpu) hoặc đổi UI stack; UPX không được khuyến nghị vì antivirus/SmartScreen.
+
+### 18.5. File/tài liệu
+
+- `Cargo.toml`: profile mới; `README.md`, `README.en.md`, `README.zh-CN.md`: badge/dung lượng/bảng hiệu năng/ghi chú build; `docs/TEST-REPORT.md` mục 13; `docs/ARCHITECTURE.md` mục 16/18; release v1.0.0 (asset + notes). Không đổi mã nguồn chức năng.

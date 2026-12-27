@@ -6,7 +6,7 @@
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#安装"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.0-0D7BD9?style=flat-square" alt="v1.0.0"></a>
-    <a href="#安装"><img src="https://img.shields.io/badge/portable_exe-10.6_MB-2A955D?style=flat-square" alt="10.6 MB"></a>
+    <a href="#安装"><img src="https://img.shields.io/badge/portable_exe-5.6_MB-2A955D?style=flat-square" alt="5.6 MB"></a>
     <a href="#测试与限制"><img src="https://img.shields.io/badge/tests-14_passing-2A955D?style=flat-square" alt="14 tests"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blueviolet?style=flat-square" alt="AGPL-3.0-or-later"></a>
   </p>
@@ -34,7 +34,7 @@
 
 **Audio Keep-Alive** 是一款用 **Rust + GPUI** 编写的 **Windows 11** 桌面应用。没有播放音乐或视频时，许多蓝牙音箱和耳机在一段时间没有输入信号后会自动关机（例如 LG SP2 在 15 分钟后自动关机）。Audio Keep-Alive 会向所选输出设备发送一条**几乎无声的 WASAPI 共享模式音频流**，让设备保持唤醒——不需要打开音乐，不独占音频，也不会更改默认设备或系统音量。
 
-- **下载：**[`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe)（约 10.6 MB，便携版，无需安装）
+- **下载：**[`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe)（约 5.6 MB，便携版，无需安装）
 - **平台：**Windows 11 64 位 · **技术栈：**Rust (GPUI) · **许可证：**AGPL-3.0-or-later · **版本：**v1.0.0
 - **详细文档：**[架构](docs/ARCHITECTURE.md) · [日志](docs/LOGGING.md) · [测试报告](docs/TEST-REPORT.md) *(越南语)*
 
@@ -54,8 +54,8 @@
 - **GPUI 界面：**560×360 窗口、对齐的 Logo/标题栏、设备下拉框和菜单；**浅色/深色**按钮带 220 ms 动画，默认跟随 Windows。
 - **风格一致的托盘菜单：**用 GDI+ 绘制的弹出菜单，与窗口内菜单同款（标题、图标、勾选、悬停、圆角、阴影），并跟随 Windows 的浅色/深色模式。
 - **托盘 + 随 Windows 启动：**只有开启自启动时才显示托盘图标；用 `--autostart` 启动时会直接隐藏到托盘；开启自启动后，`×` 和 `—` 都会隐藏到托盘；可通过托盘图标或桌面快捷方式重新打开。
-- **资源占用低：**引擎循环 80 ms，每秒仅用注册表检查端点，自动扫描每 5 秒一次且隐藏时暂停，隐藏时不重绘 UI，隐藏/启动时裁剪工作集，发布版启用 LTO。
-- **轻量：**单个便携 `.exe`，约 10.6 MB；无安装程序、无服务/驱动、不需要管理员权限、不联网、无遥测。
+- **资源占用低：**引擎循环 80 ms，每秒仅用注册表检查端点，自动扫描每 5 秒一次且隐藏时暂停，隐藏时不重绘 UI，隐藏/启动时裁剪工作集；发布版使用 `opt-level="z"`、完整 LTO 和 `panic="abort"`。
+- **轻量：**单个便携 `.exe`，约 5.6 MB；无安装程序、无服务/驱动、不需要管理员权限、不联网、无遥测。
 - **结构化日志：**JSONL + 文本、5 MB 轮转、每 60 秒心跳、系统诊断信息，以及 `--scan` / `--console` 命令行模式。
 
 <p align="center">
@@ -86,7 +86,7 @@
 ### 下载发布版（推荐）
 
 1. 需要 **Windows 11 64 位**，以及一个正在使用的音频输出设备（蓝牙 A2DP 或有线音箱）。
-2. 下载 [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe)（约 10.6 MB），或打开 [Releases 页面](https://github.com/nct89/Audio-Keep-Alive/releases/latest)。
+2. 下载 [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe)（约 5.6 MB），或打开 [Releases 页面](https://github.com/nct89/Audio-Keep-Alive/releases/latest)。
 3. 将文件放到任意文件夹直接运行。无需安装程序，也不需要管理员权限。
 4. 发布版**没有代码签名**，Windows SmartScreen 可能会提示。如果你是从本仓库的官方 Releases 页面下载的，选择 **更多信息 → 仍要运行** 即可。
 
@@ -157,7 +157,7 @@ pwsh -File scripts\build.ps1
 
 | 指标 | 优化前 | 优化后 |
 | --- | --- | --- |
-| exe 体积 | 12.0 MB | **10.6 MB**（−12%） |
+| exe 体积 | 12.0 MB | **5.6 MB**（−53%） |
 | 窗口显示且空闲时的工作集 | 85.8 MB | 刚显示时 **13–17 MB**（反复拖动窗口后可能约 24–25 MB） |
 | 隐藏到托盘时的工作集 | 85.7 MB | **4–6 MB** |
 | 私有提交 | 64.1 MB | **63–65 MB**（GPUI + Direct3D/GPU 栈的下限） |
@@ -167,7 +167,8 @@ pwsh -File scripts\build.ps1
 - **最省资源的方式：**开启 **随 Windows 启动**，然后用 `×` 或 `—` 关闭窗口，让应用留在托盘。需要彻底释放时使用 **Menu → Thoát**。
 - **私有提交约 63 MB** 是 GPUI + Direct3D 的基础开销；要进一步大幅降低需要更换 UI 技术栈。工作集（实际驻留内存）才是本次降幅最大的部分。
 - CPU 测量会随系统负载和操作明显波动；持续拖动窗口会让 CPU 暂时升高。托盘菜单只在打开时绘制（首次使用时初始化 GDI+），只让 exe 增加约 40 KB，关闭后不运行计时器。
-- 原始测量、噪声和限制：[TEST-REPORT.md](docs/TEST-REPORT.md) 第 11–12 节 *(越南语)*。
+- **体积优化：**发布版使用 `opt-level = "z"`、`lto = "fat"`、`panic = "abort"`、`strip = true`，exe 从 10.6 MB（opt-level 3/thin LTO）降至 **5.6 MB**（−47%）。代价是发生意外 panic 时立即中止而不是 unwind；功能和内存/CPU 行为不变。
+- 原始测量、噪声和限制：[TEST-REPORT.md](docs/TEST-REPORT.md) 第 11–13 节 *(越南语)*。
 
 ## 架构
 
@@ -225,7 +226,7 @@ Get-Content .\logs\events.jsonl -Encoding UTF8 |
 
 ## 测试与限制
 
-- **14/14 单元测试通过**（`cargo test --bin AudioKeepAlive`），发布版 0 警告并启用 LTO；在 Windows 11 x64 上验证。
+- **14/14 单元测试通过**（`cargo test --bin AudioKeepAlive`），发布版 0 警告，使用完整 LTO + `opt-level="z"` + `panic="abort"`；在 Windows 11 x64 上验证。发布版使用 `panic="abort"`（意外 panic 时应用立即停止），并已通过 GUI/托盘/音频流冒烟测试。
 - 已在真实 **LG SP2(B2)** A2DP 48 kHz 音箱上验证：四种状态、下拉框/菜单、托盘、自启动、浅色/深色主题和自绘托盘菜单；真实 48 kHz WASAPI 流；较早版本连续运行 15–31 分钟，0 错误/0 断连。详细报告（越南语，已匿名化）：[TEST-REPORT.md](docs/TEST-REPORT.md)。
 - **不同设备行为不同：**空闲计时器位于各音箱/耳机固件中。应用只负责保持输入音频流，无法阻止低电量、充电盒、佩戴检测、实体电源键、电脑睡眠/休眠或固件忽略信号造成的关机。
 - **尚未完整验证：**其他 TWS 型号、其他 DPI/多显示器配置、Windows 10、高对比度模式/屏幕阅读器；发布版未签名。请先在自己的设备上测试后再长期依赖。

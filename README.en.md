@@ -6,7 +6,7 @@
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#installation"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.0-0D7BD9?style=flat-square" alt="v1.0.0"></a>
-    <a href="#installation"><img src="https://img.shields.io/badge/portable_exe-10.6_MB-2A955D?style=flat-square" alt="10.6 MB"></a>
+    <a href="#installation"><img src="https://img.shields.io/badge/portable_exe-5.6_MB-2A955D?style=flat-square" alt="5.6 MB"></a>
     <a href="#testing-and-limitations"><img src="https://img.shields.io/badge/tests-14_passing-2A955D?style=flat-square" alt="14 tests"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blueviolet?style=flat-square" alt="AGPL-3.0-or-later"></a>
   </p>
@@ -34,7 +34,7 @@
 
 **Audio Keep-Alive** is a **Windows 11** desktop app written in **Rust + GPUI**. When nothing is playing, many Bluetooth speakers and headphones power off after a period without input (for example, the LG SP2 turns itself off after 15 minutes). Audio Keep-Alive keeps a **nearly silent WASAPI shared-mode stream** playing to the output you choose, so the device stays awake — without opening music, taking exclusive control of audio, or changing the default device or system volume.
 
-- **Download:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~10.6 MB, portable, no installation)
+- **Download:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5.6 MB, portable, no installation)
 - **Platform:** Windows 11 64-bit · **Built with:** Rust (GPUI) · **License:** AGPL-3.0-or-later · **Version:** v1.0.0
 - **Deep dives:** [Architecture](docs/ARCHITECTURE.md) · [Logging](docs/LOGGING.md) · [Test report](docs/TEST-REPORT.md) *(in Vietnamese)*
 
@@ -54,8 +54,8 @@
 - **GPUI interface:** 560×360 window, aligned logo/titlebar, device dropdown and menu; the **Light/Dark** switch animates over 220 ms and follows Windows by default.
 - **Matching tray menu:** a GDI+ popup in the same style as the in-window Menu (header, icons, check mark, hover, rounded corners, shadow) that follows Windows Light/Dark mode.
 - **Tray + Start with Windows:** the tray icon appears only while autostart is enabled; `--autostart` starts hidden in the tray; with autostart on, both `×` and `—` hide to the tray; reopen from the tray icon or desktop shortcut.
-- **Lean resource usage:** 80 ms engine loop, 1-second registry-only endpoint watch, 5-second auto-scan paused while hidden, no UI repaint while hidden, working-set trim on hide/startup, thin LTO release build.
-- **Small footprint:** one portable `.exe` of ~10.6 MB; no installer, service or driver, no Administrator rights, no network access and no telemetry.
+- **Lean resource usage:** 80 ms engine loop, 1-second registry-only endpoint watch, 5-second auto-scan paused while hidden, no UI repaint while hidden, working-set trim on hide/startup; release uses `opt-level="z"`, full LTO and `panic="abort"`.
+- **Small footprint:** one portable `.exe` of ~5.6 MB; no installer, service or driver, no Administrator rights, no network access and no telemetry.
 - **Structured logs:** JSONL + text, 5 MB rotation, 60-second heartbeat, system diagnostics, and `--scan` / `--console` CLI modes.
 
 <p align="center">
@@ -86,7 +86,7 @@ Real screenshots from the app (the UI is currently in Vietnamese); the hero abov
 ### Download the release (recommended)
 
 1. You need **Windows 11 64-bit** and an active audio output (Bluetooth A2DP or wired speaker).
-2. Download [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~10.6 MB) or open the [Releases page](https://github.com/nct89/Audio-Keep-Alive/releases/latest).
+2. Download [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5.6 MB) or open the [Releases page](https://github.com/nct89/Audio-Keep-Alive/releases/latest).
 3. Put the file in any folder and run it. No installer and no Administrator rights are required.
 4. The release is **unsigned**, so Windows SmartScreen may warn you. Choose **More info → Run anyway** if you downloaded it from this repository's official Releases page.
 
@@ -157,7 +157,7 @@ Measured on one Windows 11 PC (14 logical CPUs) with an LG SP2 A2DP output at 48
 
 | Metric | Before | Optimised |
 | --- | --- | --- |
-| Executable size | 12.0 MB | **10.6 MB** (−12%) |
+| Executable size | 12.0 MB | **5.6 MB** (−53%) |
 | Working set, window visible and idle | 85.8 MB | **13–17 MB** after showing (may reach ~24–25 MB after dragging the window around) |
 | Working set, hidden in tray | 85.7 MB | **4–6 MB** |
 | Private commit | 64.1 MB | **63–65 MB** (the GPUI + Direct3D/GPU stack floor) |
@@ -167,7 +167,8 @@ Measured on one Windows 11 PC (14 logical CPUs) with an LG SP2 A2DP output at 48
 - **Most efficient setup:** keep **Start with Windows** enabled, then close the window with `×` or `—` so the app lives in the tray. To release everything, choose **Menu → Thoát**.
 - **Private commit ~63 MB** is baseline memory for GPUI + Direct3D; reducing it significantly would require replacing the UI stack. Working set (resident RAM) is where the biggest savings are.
 - CPU measurements fluctuate with system load and interaction; continuously dragging the window can raise CPU temporarily. The tray menu only renders when opened (GDI+ is initialised on first use), adds ~40 KB to the exe and runs no timer while closed.
-- Raw measurements, noise and caveats: [TEST-REPORT.md](docs/TEST-REPORT.md) sections 11–12 *(Vietnamese)*.
+- **Size-optimized build:** the release uses `opt-level = "z"`, `lto = "fat"`, `panic = "abort"`, `strip = true` — the executable drops from 10.6 MB (opt-level 3/thin LTO) to **5.6 MB** (−47%). The trade-off is that an unexpected panic aborts immediately instead of unwinding; features and RAM/CPU behaviour are unchanged.
+- Raw measurements, noise and caveats: [TEST-REPORT.md](docs/TEST-REPORT.md) sections 11–13 *(Vietnamese)*.
 
 ## Architecture
 
@@ -225,7 +226,7 @@ Before posting logs to GitHub Issues, redact device names, MAC addresses, endpoi
 
 ## Testing and limitations
 
-- **14/14 unit tests pass** (`cargo test --bin AudioKeepAlive`), release builds with 0 warnings and LTO; verified on Windows 11 x64.
+- **14/14 unit tests pass** (`cargo test --bin AudioKeepAlive`), release builds with 0 warnings and full LTO + `opt-level="z"` + `panic="abort"`; verified on Windows 11 x64. The release uses `panic="abort"` (an unexpected panic stops the app immediately) and passed GUI/tray/stream smoke tests.
 - Verified on a real **LG SP2(B2)** A2DP 48 kHz speaker: all four states, dropdown/menu, tray, autostart, Light/Dark themes and the custom tray menu; real 48 kHz WASAPI stream; 15–31 minute soaks on earlier builds with 0 errors or lost connections. Detailed report (Vietnamese, sanitized): [TEST-REPORT.md](docs/TEST-REPORT.md).
 - **Every device behaves differently:** the idle timer lives in each speaker's/headphone's firmware. The app only keeps the input stream alive; it cannot prevent power-off from low battery, charging case, wear detection, the physical power button, PC sleep/hibernate, or firmware that ignores the signal.
 - **Not fully verified:** other TWS models, other DPI/monitor setups, Windows 10, high-contrast modes/screen readers; the release is unsigned. Test on your own device before relying on it.

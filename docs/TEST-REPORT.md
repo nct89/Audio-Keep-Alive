@@ -6,12 +6,12 @@
 - **Ngày:** 27/12/2026 (giờ máy UTC+7).
 - **Máy:** Windows 11 PC, Windows 11, màn hình 1920×1080 @ 100%.
 - **Thiết bị đích:** LG SP2(B2), Bluetooth A2DP, 48 kHz, đang là thiết bị mặc định (`Speakers (LG SP2(B2))`). Hai thiết bị ghép khác: HUAWEI FreeBuds SE 4 ANC, Soundcore R100 (đều chưa kết nối).
-- **Bản đang triển khai:** `dist\AudioKeepAlive.exe`, **10.633.728 byte**, SHA-256 `691310234E82346C5E894525C3CDA0CF9DAF45294CC6F71B918983FC0DBB4A9A` (build lúc 13:47:13: **menu tray tự vẽ GDI+ theo phong cách Menu trong cửa sổ chính + theo theme Windows** — mục 12). Giao diện cửa sổ và các tối ưu hiệu năng của bản 28C giữ nguyên; thêm menu tray và 3 action tray mới; **14/14** unit test, release 0 warning.
+- **Bản đang triển khai:** `dist\AudioKeepAlive.exe`, **5.596.160 byte**, SHA-256 `8DBB929F789E5E7854753B6371C0ED20F7E278054AF813D273E410C33392B3FD` (build lúc 18:49:18: **bản release size-optimized** `opt-level="z"`, `lto="fat"`, `panic="abort"`, `strip`, `codegen-units=1` — mục 13; gồm toàn bộ menu tray/GDI+/AGPL của mục 12). **14/14** unit test, release 0 warning.
 - **Bản tối ưu hiệu năng liền trước:** `28C04A1D809626F72C63A09D614BFCDE798E101853DC9FD93F9B617F57A2F7C6` (10.593.280 byte, build 13:15:30: engine/scanner/UI idle/trim working set, nút `—` khi autostart bật cũng ẩn tray, release LTO — mục 11); 11/11 test. Bản này thay B364 về hành vi/hiệu năng nhưng giữ nguyên giao diện.
 - **Bản UI B364:** `B36470C2D894797A7AA0614022869D8038A79DAF6613AE648CA5FD7043926055` (12.039.168 byte, build 12:46:12: titlebar 50 px, nút Sáng/Tối 114×28 lề 11 px, cửa sổ 560×360; icon/theme/tray/hook đóng OS — mục 10) — dùng làm **baseline hiệu năng** và nguồn bộ ảnh `01`–`08`; chạy ~15 phút trước khi thay bằng bản tối ưu.
 - **Các bản tối ưu trung gian:** A8A6055D (10.591.232 byte, 13:01:06; phát hiện trim khi minimized gây 9,06 % CPU), 9756DA32 (10.591.232 byte, 13:05:33; bỏ trim minimized, thêm guard startup trim), 31BB3150 (10.593.280 byte, 13:11:22; loop 80 ms + minimize→tray), 28C04A1D (10.593.280 byte, 13:15:30; pump bỏ tick rỗng) — tất cả 11/11 test, 0 warning.
 - **Các bản menu tray:** `8474A7ECBCF6B63E0694A355F78EE1E3D9A16B9F9CD137B331A3C2D7C385AEFC` (10.635.776 byte, build 13:44:35; menu GDI+ đầu tiên, 14/14 test) và **69131023…DBB4A9A** (10.633.728 byte, build 13:47:13; thêm timer dự phòng đóng khi click ngoài + dịch phụ đề 2 px, 14/14 test) — đều 0 warning.
-- **Bản phát hành GitHub (nguồn đã ẩn danh):** build lại từ nguồn đã ẩn danh, dùng `--remap-path-prefix` để loại đường dẫn người dùng khỏi binary: **697666627A3FB3088748CE9DB56E4626693B18351FD2F64BAF5409E3AF42DA13**, 10.624.512 byte, build 15:46:35; **14/14 test**, release 0 warning. So với bản 69131023 đang chạy thử, khác biệt chỉ ở comment/test fixture đã ẩn danh và đường dẫn biên dịch; hành vi, giao diện và hiệu năng giữ nguyên. Các phép kiểm thử runtime chi tiết bên dưới được thực hiện trên 69131023.
+- **Bản phát hành GitHub (v1.0.0, size-optimized):** **8DBB929F789E5E7854753B6371C0ED20F7E278054AF813D273E410C33392B3FD**, **5.596.160 byte** (5,60 MB / 5,34 MiB), build 18:49:18; profile `opt-level="z"`, `lto="fat"`, `panic="abort"`, `strip=true`, `codegen-units=1`; **14/14 test**, release 0 warning. Đây là bản thay thế asset v1.0.0 cũ `6976…` (10.624.512 byte) trên GitHub; release notes/README/badge đã cập nhật. Bản thử đầu tiên cùng cấu hình (truyền qua biến môi trường) hash `D4ACF21D…E181FEFD`, cùng dung lượng 5.596.160 byte; bản release cuối build lại sau khi đưa profile vào `Cargo.toml` nên hash khác do timestamp/PE header. Chi tiết thí nghiệm ở mục 13.
 - **Ảnh dùng cho README GitHub:** `02-running.png` được chụp lại từ bản 69131023 lúc 15:43 (uptime ~1:53, CPU 3,0 %) để thay ảnh cũ CPU 6,1 %; `hero-dark.png`, `hero-light.png`, `feature-states.png` được ghép từ ảnh chụp thật; các ảnh còn lại giữ nguyên từ các bản trước (giao diện tương đương).
 - **Bản tray/OS-hook trước đó:** `CDFBF299E6B1A29A72257C4BBD68E0B9DADDF7146C7D313E6A59E9089E696BF0` (12.039.168 byte, build 12:31:06) — chạy **14 phút 49 giây** (39 sự kiện, 0 lỗi), dùng để test ẩn/hiện/thoát tray và `WM_CLOSE`. Trước đó là BD83/A967… (UI/tray, 11.955.712 byte, 12:27:53 / 12:25:11).
 - **Bản theme/icon 9BF…:** `9BF73750A97DFB0992B197523E56FA730B92516A39834A9BF021E4A2114DFB95` (12.002.304 byte, build 12:01:23) — chạy **20 phút 36 giây** (session `20261227-120137-26916`, 78 sự kiện, 0 lỗi).
@@ -40,7 +40,7 @@
 | Đóng cửa sổ / thoát | **Đạt** | Autostart bật: ×, Alt+F4/WM_CLOSE ẩn xuống tray, stream tiếp tục. Autostart tắt: ×/WM_CLOSE thoát sạch. Menu → Thoát/tray → Thoát thoát sạch, gỡ icon tray. |
 | Nút thu nhỏ khi autostart bật | **Đạt** | `—` ghi `window_minimize` (`hide_to_tray=true`) + `window_hidden_to_tray reason=window_minimize_autostart`; cửa sổ ẩn, stream tiếp tục, WS 6,3 MB (mục 11). |
 | Luồng WASAPI thực sự active | **Đạt** | Session `AudioKeepAlive.exe` state=Active; 48.000 frame/s. |
-| Hiệu năng & bộ nhớ | **Đạt** | Working Set 85,8 → **13–17 MB** khi hiện, **4–6 MB** khi ẩn tray; Private commit ~63 MB (sàn GPUI/D3D); CPU ẩn tray ~**0,3–0,6 %** một nhân; exe **−12 %**. Chi tiết mục 11. |
+| Hiệu năng & bộ nhớ | **Đạt** | Working Set 85,8 → **13–17 MB** khi hiện, **4–6 MB** khi ẩn tray; Private commit ~63 MB (sàn GPUI/D3D); CPU ẩn tray ~**0,3–0,6 %** một nhân; exe 12,0 → **5,6 MB** (−53 %). Chi tiết mục 11, 13. |
 | Soak 15+ phút với LG SP2 | **Đạt** | E91FF… 15 phút 57,5 giây; C15FF… **31 phút 34 giây**; 492C… 17 phút 02 giây; **9BF… 20 phút 36 giây**; CDF 14 phút 49 giây; B364 ~15 phút; đều 0 lỗi/mất kết nối. Bản 28C chạy ổn định ~11 phút; bản menu tray 6913… đang chạy; xem 4.1–4.2, 9, 10, 11, 12. |
 | Chống tắt loa khi **không có audio nào khác** | **Đạt (kiểm chứng nền tảng)** | Bằng chứng 15 phút là từ prototype Python ngày 25/12; soak hôm nay có Chrome phát audio nên không phải phép thử “im lặng hoàn toàn” — xem mục 4.3. |
 | Tự reconnect sau khi loa tắt/bật vật lý | **Chưa kiểm chứng** | State machine có nhánh Waiting→Running; đã thử chọn thiết bị disconnect rồi quay lại, chưa power-cycle LG. |
@@ -268,14 +268,14 @@ Trong lúc kiểm tra tính liên tục của log, phát hiện `events.jsonl` c
 - `--console` bản release không mở console; muốn thấy log console phải chạy từ terminal có stdout và/hoặc dùng `Start-Process -Wait -RedirectStandardOutput` như hướng dẫn.
 - App không chống PC sleep/hibernate; máy đang đặt AC sleep = Never. Không thay đổi power settings, không đổi thiết bị mặc định, không can thiệp Bluetooth radio.
 
-## 7. Hiện trạng bàn giao (bản menu tray 69131023…, 27/12/2026)
+## 7. Hiện trạng bàn giao (bản size-optimized 8DBB…, 27/12/2026)
 
-- Bản đang chạy: **69131023…DBB4A9A** (10.633.728 byte, build 13:47:13), **PID 8268**, session `20261227-134920-8268`, khởi chạy 13:49:20; stream mở lúc **13:49:21.234**. **Kiểm tra cuối lúc 13:54:49:** tiến trình còn sống, Responding=True, **cửa sổ chính đang ẩn xuống tray** vì người dùng vừa bấm “Ẩn xuống tray” từ menu tray mới lúc **13:54:04**; menu tray đang ẩn; icon tray có (`tray_icon_added`); **30 sự kiện, `seq` 0..29** liên tục, duy nhất; heartbeat 13:54:20 `phase=running`, `uptime_secs=299`, `frames_written=14.388.000`, `reconnects=0`, `cpu_percent≈1,5`; **0 WARN/ERROR, 0 `device_lost`**. Mẫu idle 5 giây sau khi ẩn: CPU **0,31 %** một nhân; Working Set **14,4 MB** (đã trim khi ẩn), Private 64,3 MB, 426 handle, 30 thread. **Tương tác thật của người dùng:** 13:53:55 chuột phải icon tray mở menu, `GetForegroundWindow` = `AudioKeepAliveTrayMenu`; 13:54:04 bấm “Ẩn xuống tray” → `tray_action hide hidden=true`, cửa sổ ẩn; 13:54:06 mở lại menu; sau đó menu đóng, foreground trở về taskbar, không có lỗi. Ngoài ra phiên này đã test `↓`+`Enter` → `tray_action show`, `Esc`, hover, click ngoài qua PostMessage (các phiên trước ở mục 12). LG SP2 vẫn **Active/mặc định**, volume 14,02 %, **không mute**; session `AudioKeepAlive.exe` Active. Giao diện cửa sổ **Tối** theo Windows; menu tray Tối (theme hệ thống).
+- Bản đang chạy: **8DBB929F…92B3FD** (5.596.160 byte, build 18:49:18, profile `opt-level="z"`/`lto="fat"`/`panic="abort"`), **PID 27128**, session `20261227-185036-27128`, khởi chạy 18:50:36; stream hiện tại mở lúc **18:50:37.139**. **Kiểm tra cuối lúc 18:51:35:** tiến trình còn sống, Responding=True, **cửa sổ chính đang hiện** (560×360 tại 672,332–1248,700; mở để bàn giao, có thể đóng xuống tray), menu tray ẩn, icon tray có (`tray_icon_added`); **19 sự kiện, `seq` 0..18** liên tục, duy nhất; heartbeat 18:51:36 `phase=running`, `uptime_secs=59`, `frames_written=2.862.720`, `reconnects=0`, `cpu_percent≈1,5`; **0 WARN/ERROR, 0 `device_lost`**. Mẫu idle 8 giây: CPU **0,39 %** một nhân; Working Set **13,5 MB** (đã trim sau khởi động), Private 63,2 MB, 398 handle, 29 thread. Trước đó bản thử cùng profile (`D4ACF21D…E181FEFD`, 5.596.160 byte, session `20261227-163555-16252`) đã smoke-test GUI/tray/stream: 26 sự kiện, 0 lỗi, thoát sạch; phiên hiện tại tự khôi phục stream lúc 18:50:37. LG SP2 vẫn **Active/mặc định**, volume 14,02 %, **không mute**; session `AudioKeepAlive.exe` Active. Giao diện **Tối** theo Windows; menu tray Tối.
 - Autostart: **BẬT** do người dùng bật lúc 11:10:41; registry = `"C:\path\to\audio-keep-alive\dist\AudioKeepAlive.exe" --autostart`. Hệ quả hiện tại: **×, `—`, Alt+F4/WM_CLOSE đều ẩn xuống tray** (không thoát) để giữ kết nối; thoát hẳn bằng **Menu → Thoát** hoặc menu tray → **Thoát**. Tắt **Khởi động cùng Windows** sẽ gỡ icon tray, × trở lại là thoát app và `—` trở lại thu nhỏ xuống taskbar.
 - Icon & shortcut: exe nhúng resource icon ID 1; taskbar icon mới đã được chụp xác nhận; shortcut `C:\Users\<user>\Desktop\Audio Keep-Alive.lnk` trỏ đúng exe, icon lấy từ exe.
-- Log của phiên hiện tại và các phiên trước nằm trong `logs\events.jsonl`, `logs\audio-keepalive.log`: soak 16 phút `20261227-105212-35376`; chạy dài 31 phút 34 giây `20261227-110949-1884`; 492C 17 phút 02 giây `20261227-114126-10108`; 9BF 20 phút 36 giây `20261227-120137-26916`; các phiên tray/UI A967 `20261227-122524-26092`, `20261227-122622-27816`; CDF `20261227-123116-32252` (test WM_CLOSE/tray quit) và `20261227-123132-24560` (14 phút 49 giây); B364 `20261227-124623-23228` (89 sự kiện, 0 lỗi, 12:46:23→13:01:17); các bản tối ưu trung gian A8A6 `20261227-130120-24904` (31 sự kiện), 9756 `20261227-130554-28052` (34), 31BB `20261227-131132-31036` (36), 28C `20261227-131544-1764` (32 sự kiện, 0 lỗi); menu tray 8474A7EC `20261227-134446-24284` (31), 69131023 dark `20261227-134727-32056` (33), light QA `20261227-134829-29120` (28), phiên hiện tại `20261227-134920-8268`.
+- Log của phiên hiện tại và các phiên trước nằm trong `logs\events.jsonl`, `logs\audio-keepalive.log`: soak 16 phút `20261227-105212-35376`; chạy dài 31 phút 34 giây `20261227-110949-1884`; 492C 17 phút 02 giây `20261227-114126-10108`; 9BF 20 phút 36 giây `20261227-120137-26916`; các phiên tray/UI A967 `20261227-122524-26092`, `20261227-122622-27816`; CDF `20261227-123116-32252` (test WM_CLOSE/tray quit) và `20261227-123132-24560` (14 phút 49 giây); B364 `20261227-124623-23228` (89 sự kiện, 0 lỗi, 12:46:23→13:01:17); các bản tối ưu trung gian A8A6 `20261227-130120-24904` (31 sự kiện), 9756 `20261227-130554-28052` (34), 31BB `20261227-131132-31036` (36), 28C `20261227-131544-1764` (32 sự kiện, 0 lỗi); menu tray 8474A7EC `20261227-134446-24284` (31), 69131023 dark `20261227-134727-32056` (33), light QA `20261227-134829-29120` (28), 28C `20261227-134920-8268` (187 sự kiện, 0 lỗi); bản thường 6976 `20261227-163622-26212`; bản size-optimized thử `20261227-163555-16252` (26 sự kiện, 0 lỗi); phiên hiện tại `20261227-185036-27128`.
 - Ảnh giao diện: `docs/screenshots/01-off.png` … `08-light-devices.png`, `09-tray-menu-dark.png`, `10-tray-menu-light.png`, `app-icon.png`, `icon-sizes.png`, `taskbar-icon.png`. Tài liệu: [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md), [LOGGING](LOGGING.md).
-- Lịch sử bản: E91FF… soak 16 phút → C15FF… sửa log `seq`, chạy 31 phút 34 giây → 492C… sửa dropdown, chạy 17 phút 02 giây → 57D0E/9BF… icon + theme, chạy 20 phút 36 giây → 3F5C… animation/căn chỉnh UI → A967/BD83… tray + nudge cuối → CDF… thêm hook đóng OS, chạy 14 phút 49 giây → B364… titlebar 50 px, nút Sáng/Tối 114×28 lề 11 px, cửa sổ 560×360, chạy ~15 phút → A8A6/9756/31BB/28C… tối ưu hiệu năng, 28C chạy ~11 phút → 8474A7EC (menu tray GDI+ thử nghiệm) → **69131023… (hiện tại) menu tray tự vẽ theo theme Windows**. Các bản đều nằm trong cùng file log.
+- Lịch sử bản: E91FF… soak 16 phút → C15FF… sửa log `seq`, chạy 31 phút 34 giây → 492C… sửa dropdown, chạy 17 phút 02 giây → 57D0E/9BF… icon + theme, chạy 20 phút 36 giây → 3F5C… animation/căn chỉnh UI → A967/BD83… tray + nudge cuối → CDF… thêm hook đóng OS, chạy 14 phút 49 giây → B364… titlebar 50 px, nút Sáng/Tối 114×28 lề 11 px, cửa sổ 560×360, chạy ~15 phút → A8A6/9756/31BB/28C… tối ưu hiệu năng, 28C chạy ~11 phút → 8474A7EC → 69131023 menu tray tự vẽ theo theme Windows → 6976 bản release AGPL thường → **8DBB… (hiện tại) size-optimized 5,60 MB**. Các bản đều nằm trong cùng file log.
 
 ## 8. Cập nhật sau bàn giao — dropdown bằng chiều rộng ô chọn thiết bị (27/12/2026)
 
@@ -432,7 +432,7 @@ Người dùng yêu cầu app chiếm **ít RAM và CPU nhất có thể** khi d
 | `src/scanner.rs` | `AUTO_SCAN_INTERVAL` **2 → 5 s**; bỏ qua auto-scan khi `!winutil::main_window_active()` (ẩn tray hoặc minimized); manual scan vẫn ngay lập tức. |
 | `src/main.rs` | `AppEvent::Engine` chỉ `cx.notify()` khi `main_window_active()`; pump 150 ms **không gọi `this.update` khi không có event**; thread `startup-trim` sau 10 s chỉ trim nếu cửa sổ active; nút `—` khi autostart bật gọi `hide_main_window()` + log `window_hidden_to_tray reason=window_minimize_autostart`; bỏ trim trong minimize. |
 | `src/winutil.rs` | `main_window_active()` = `IsWindowVisible && !IsIconic`; `trim_working_set()` = `SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX)`; `hide_main_window()` gọi trim sau `ShowWindow(SW_HIDE)` (áp dụng cho ×, —, tray → Ẩn, `--autostart` ẩn lúc mở). |
-| `Cargo.toml` | Release: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `debug = false`, `strip = true` (trước: `opt-level = 2`). |
+| `Cargo.toml` | Release giai đoạn tối ưu hiệu năng: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `debug = false`, `strip = true` (trước: `opt-level = 2`). Bản phát hành cuối đổi thêm sang `opt-level="z"`, `lto="fat"`, `panic="abort"` (mục 13). |
 
 Không đổi: `audio.rs` (waveform/WASAPI shared 48 kHz, buffer 200 ms), `tray.rs`, `theme.rs`, `icons.rs`, logic reconnect/backoff, settings. **Không có thay đổi giao diện.**
 
@@ -582,3 +582,56 @@ Người dùng gửi ảnh Menu trong cửa sổ chính (header **Audio Keep-Ali
 - Mã: `src/tray.rs` (viết lại menu + renderer GDI+ + input + fallback), `src/events.rs` (`TrayAction` mở rộng), `src/main.rs` (xử lý 3 action tray mới), `Cargo.toml` (4 feature Win32 mới; không thêm crate), `Cargo.lock` không đổi.
 - Ảnh: `docs/screenshots/09-tray-menu-dark.png`, `10-tray-menu-light.png`.
 - Tài liệu: `README.md` (tính năng, mục Menu tray, ảnh, 14 test), `docs/ARCHITECTURE.md` (mục 2/3/11/12/15.2 + **mục 17**), `docs/LOGGING.md` (`tray_menu_opened`, `tray_action`, `tray_error` + xử lý sự cố), báo cáo này (mục 0, 1, 7, 12).
+
+## 13. Tối ưu kích thước bản phát hành (27/12/2026)
+
+### 13.1. Lý do & thay đổi
+
+Người dùng hỏi vì sao exe hơn 10 MB. Đo thực tế: `.text` 7.654 KB, `.rdata` 2.229 KB, icon 98 KB; mã app chỉ ~238 KB, ảnh mockup không nằm trong exe — phần lớn là GPUI + wgpu/naga + text/SVG/image/windows-rs link tĩnh. Đã thử và áp dụng profile release ưu tiên kích thước:
+
+```toml
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+debug = false
+strip = true
+panic = "abort"
+```
+
+Chỉ đổi `opt-level`, `lto`, `panic`; mã nguồn, dependency, tính năng, giao diện không đổi. Version giữ `1.0.0` (cùng release, asset được thay).
+
+### 13.2. Kết quả
+
+| Chỉ số | Bản thường (`opt-level=3`, thin LTO) | Bản size-optimized |
+| --- | ---: | ---: |
+| File exe | 10.624.512 byte (10,62 MB / 10,13 MiB) | **5.596.160 byte (5,60 MB / 5,34 MiB)** |
+| Giảm | — | **−4.998.352 byte (−47,0 %)** |
+| `.text` | 7.654 KB | **3.797 KB** |
+| `.rdata` | 2.229 KB | **1.300 KB** |
+| `.pdata` | 226 KB | **101 KB** |
+| `.data` / `.rsrc` / `.reloc` | 130 / 98 / 38 KB | 130 / 98 / 38 KB |
+| Build sạch | ~2m26s (bản remap) | ~2m14s; relink sau khi đổi profile ~58s |
+| Debug build (tham khảo) | — | 28,8 MiB (bản thường) |
+
+- Bản thử đầu tiên (profile truyền qua biến môi trường): hash `D4ACF21DA1AB65507A6A2590192B43B3D43C3B6A73F8D2DFAB802007E181FEFD`, 5.596.160 byte. Bản release cuối sau khi đưa profile vào `Cargo.toml` (cùng kích thước, khác timestamp/PE header): **`8DBB929F789E5E7854753B6371C0ED20F7E278054AF813D273E410C33392B3FD`**, 5.596.160 byte, build 18:49:18. 
+- Release `v1.0.0` trên GitHub đã thay asset cũ `6976…` (10.624.512 byte) bằng bản 8DBB…; release notes/hash và README/badge đổi sang ~5,6 MB.
+
+### 13.3. Kiểm chứng
+
+- `cargo test --bin AudioKeepAlive`: **14/14 pass**; release 0 warning. Binary remap không chứa username/MAC thật/endpoint GUID/token; còn 1 chuỗi đường dẫn dự án build (`CARGO_MANIFEST_DIR` cho app_home), không phải định danh cá nhân.
+- **`--scan`**: exit 0, 3 thiết bị, 8 ms.
+- **Bản thử 5,6 MB (session `20261227-163555-16252`):** GUI hiện, tray icon/autostart, menu tray GDI+ mở/đóng (foreground đúng), stream tự mở ~0,8 giây, audio session Active; 26 sự kiện, **0 WARN/ERROR**, thoát sạch. Đo nhanh khi hiện + mở menu tray: WS ~14 MB, Private ~66,5 MB, CPU 8 giây ~0,78 % một nhân.
+- **Bản cuối 8DBB… (session `20261227-185036-27128`):** đã copy vào `dist`, khởi chạy 18:50:36, stream mở 18:50:37.139; cửa sổ hiện, tray icon; heartbeat 18:51:36 `phase=running`, `uptime=59 s`, `frames=2.862.720`, `reconnects=0`, `cpu_percent≈1,5`; idle 8 giây CPU **0,39 %** một nhân, WS **13,5 MB**, Private 63,2 MB, 398 handle, 29 thread; 19 sự kiện, `seq` 0..18, **0 WARN/ERROR**, 0 `device_lost`; LG SP2 Active/mặc định, volume 14,02 %, không mute; autostart BẬT.
+- **Chưa soak dài** và chưa benchmark lại toàn bộ animation/CPU cho bản size-optimized.
+
+### 13.4. Đánh đổi
+
+- **`panic = "abort"`**: panic bất ngờ sẽ dừng app ngay thay vì unwind; bình thường không ảnh hưởng. Đây là đánh đổi chính.
+- **`opt-level = "z"`**: ưu tiên kích thước; smoke test không thấy chậm rõ rệt, nhưng chưa benchmark chi tiết animation.
+- **`lto = "fat"`**: build sạch lâu hơn thin LTO; chấp nhận được cho release.
+- Muốn nhỏ hơn nữa cần cắt dependency GPUI (image codecs/SVG/wgpu) hoặc đổi UI stack; UPX không khuyến nghị vì antivirus/SmartScreen.
+
+### 13.5. File/tài liệu cập nhật
+
+- `Cargo.toml` (profile release mới), `README.md`, `README.en.md`, `README.zh-CN.md` (badge/dung lượng 5,6 MB, bảng hiệu năng, ghi chú build), `docs/ARCHITECTURE.md` (mục 16 + **mục 18**), `docs/TEST-REPORT.md` (mục 0, 7, 11.2, 13), release `v1.0.0` (asset + notes). Không đổi mã nguồn chức năng; 14/14 test.
