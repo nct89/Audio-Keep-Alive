@@ -30,10 +30,8 @@
 
 <p align="center">
   <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
-    <img src="docs/screenshots/demo-preview.gif" alt="Video giới thiệu Audio Keep-Alive 28 giây">
+    <img src="docs/screenshots/demo-preview.gif" width="100%" alt="Video giới thiệu Audio Keep-Alive 28 giây">
   </a>
-  <br>
-  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>Xem video đầy đủ 28 giây (60fps · có nhạc nền &amp; hiệu ứng click chuột)</b></a></sub>
 </p>
 
 ## Tính năng

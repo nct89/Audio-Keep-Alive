@@ -30,10 +30,8 @@
 
 <p align="center">
   <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
-    <img src="docs/screenshots/demo-preview.gif" alt="Audio Keep-Alive 28-second showcase demo">
+    <img src="docs/screenshots/demo-preview.gif" width="100%" alt="Audio Keep-Alive 28-second showcase demo">
   </a>
-  <br>
-  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>Watch the full 28-second showcase video (60fps · with soundtrack &amp; click SFX)</b></a></sub>
 </p>
 
 ## Features

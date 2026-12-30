@@ -30,10 +30,8 @@
 
 <p align="center">
   <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
-    <img src="docs/screenshots/demo-preview.gif" alt="Audio Keep-Alive 28 秒演示视频">
+    <img src="docs/screenshots/demo-preview.gif" width="100%" alt="Audio Keep-Alive 28 秒演示视频">
   </a>
-  <br>
-  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>观看完整 28 秒演示视频（60fps · 含配乐与鼠标点击音效）</b></a></sub>
 </p>
 
 ## 功能特性
