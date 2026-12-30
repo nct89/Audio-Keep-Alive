@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="docs/screenshots/app-icon.png" width="88" alt="Audio Keep-Alive">
-  <h1>Audio Keep-Alive</h1>
-  <p><strong>Giữ loa và tai nghe Bluetooth luôn thức bằng luồng âm thanh WASAPI gần như im lặng.</strong></p>
+  <img src="docs/screenshots/readme-banner.png" alt="Audio Keep-Alive — Giữ loa &amp; tai nghe Bluetooth luôn thức">
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#cài-đặt"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
@@ -13,6 +11,7 @@
   </p>
   <p>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><b>Tải về</b></a> ·
+    <a href="#video-demo">Video demo</a> ·
     <a href="#tính-năng">Tính năng</a> ·
     <a href="#giao-diện">Giao diện</a> ·
     <a href="#cài-đặt">Cài đặt</a> ·
@@ -22,24 +21,34 @@
   </p>
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — giao diện Tối và menu tray">
-</p>
-
-**Audio Keep-Alive** là ứng dụng desktop gọn nhẹ cho **Windows 11**, viết bằng **Rust + GPUI**. Nhiều loa soundbar và tai nghe Bluetooth tự tắt nguồn sau một thời gian không có tín hiệu (ví dụ LG SP2 tự tắt sau 15 phút). Ứng dụng giữ một luồng **WASAPI shared mode** (48 kHz stereo float 32-bit, `18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`) tới đúng thiết bị bạn chọn để giữ thiết bị luôn thức — không cần bật nhạc, không độc quyền âm thanh, không đổi thiết bị mặc định hay âm lượng.
+**Audio Keep-Alive** là ứng dụng desktop gọn nhẹ chuẩn **Windows 11 Fluent Design**, viết bằng **Rust + GPUI**. Nhiều loa soundbar và tai nghe Bluetooth tự tắt nguồn sau một thời gian không có tín hiệu (ví dụ LG SP2 tự tắt sau 15 phút). Ứng dụng giữ một luồng **WASAPI shared mode** (`48 kHz` stereo float 32-bit, `18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`) tới đúng thiết bị bạn chọn để thiết bị luôn thức — không cần bật nhạc, không độc quyền âm thanh, không đổi thiết bị mặc định hay âm lượng.
 
 - **Tải nhanh:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5,6 MB, portable, chạy trực tiếp)
 - **Tài liệu kỹ thuật:** [Kiến trúc](docs/ARCHITECTURE.md) · [Ghi log](docs/LOGGING.md) · [Báo cáo kiểm thử](docs/TEST-REPORT.md)
 
+## Video demo
+
+<p align="center">
+  <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
+    <img src="docs/screenshots/demo-preview.gif" alt="Video giới thiệu Audio Keep-Alive 28 giây">
+  </a>
+  <br>
+  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>Xem video đầy đủ 28 giây (60fps · có nhạc nền &amp; hiệu ứng click chuột)</b></a></sub>
+</p>
+
 ## Tính năng
 
-- **Tự tìm & ghép thiết bị:** Quét render endpoint và thiết bị Bluetooth đã ghép theo MAC, lọc điện thoại chỉ có HFP; vẫn liệt kê thiết bị đang tắt để chọn chờ sẵn.
-- **Bốn trạng thái rõ ràng & tự phục hồi:** `TẮT`, `ĐANG GIỮ KẾT NỐI`, `ĐANG CHỜ`, `ĐANG QUÉT / LỖI`. Tự chuyển sang chờ khi mất kết nối và tự mở lại stream với backoff tăng dần (0,5 → 5 giây, tối đa 30 giây nếu lỗi kéo dài).
+- **Tự tìm & ghép thiết bị:** Quét Core Audio render endpoint và thiết bị Bluetooth đã ghép theo MAC, lọc điện thoại chỉ có HFP; vẫn liệt kê thiết bị đang tắt để chọn chờ sẵn.
+- **Bốn trạng thái rõ ràng & tự phục hồi 24/7:** `TẮT`, `ĐANG GIỮ KẾT NỐI`, `ĐANG CHỜ`, `ĐANG QUÉT / LỖI`. Tự chuyển sang chờ khi mất kết nối và tự mở lại stream với backoff tăng dần (`0,5 → 5 s`, trần `30 s` nếu lỗi kéo dài).
 - **Tín hiệu linh hoạt:** Mặc định `Ultrasonic` (gần như không nghe thấy); có thể đổi sang `AudibleGuard` hoặc `Silence` trong `settings.json`.
-- **Giao diện GPUI + Tray đồng bộ:** Cửa sổ 560×360 hỗ trợ Sáng/Tối tự theo Windows (kèm nút đổi nhanh trên titlebar); menu chuột phải dưới tray vẽ bằng GDI+ đồng bộ giao diện và tự hồi phục icon khi Explorer khởi động lại.
-- **Nhẹ, bền bỉ, không cài đặt:** Một file `.exe` duy nhất, không cần quyền Admin, không service/driver, không kết nối mạng, tự xoay vòng log 5 MB khi chạy liên tục dài ngày.
+- **Giao diện Windows 11 Fluent + Tray gọn nhẹ:** Cửa sổ `560×312` phân lớp thanh tiêu đề `36 px`, nút điều khiển sát mép `46×36 px`, toàn bộ control đồng nhất `32 px`, hỗ trợ Sáng/Tối tự theo Windows (kèm nút đổi nhanh mượt `220 ms`). Menu chuột phải dưới tray vẽ bằng GDI+ gọn gàng không tiêu đề thừa (`258×246`) và tự khôi phục icon khi Explorer khởi động lại.
+- **Siêu nhẹ & chạy bền bỉ nhiều tuần:** Một file `.exe` duy nhất (~5,6 MB), không cần quyền Admin, không service/driver, không mạng/telemetry; engine ngủ hoàn toàn khi tắt (`0 wake/s`), UI ngủ khi ẩn tray (`0 wake/s`, `4–6 MB RAM`) và tự xoay vòng log `5 MB` trực tiếp trong lúc chạy.
 
 ## Giao diện
+
+<p align="center">
+  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — giao diện Tối Windows 11 và menu tray">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/feature-states.png" alt="Bốn trạng thái: TẮT, ĐANG GIỮ KẾT NỐI, ĐANG CHỜ, ĐANG QUÉT">
@@ -50,7 +59,7 @@
 | <img src="docs/screenshots/02-running.png" alt="Đang giữ kết nối — Tối"> | <img src="docs/screenshots/07-light.png" alt="Đang giữ kết nối — Sáng"> |
 
 <details>
-<summary>Xem thêm ảnh giao diện (dropdown, menu, tray, taskbar)</summary>
+<summary>Xem thêm ảnh giao diện (dropdown, menu, tray, bản Sáng)</summary>
 
 | | |
 |:---:|:---:|
@@ -59,7 +68,7 @@
 | <img src="docs/screenshots/10-tray-menu-light.png" alt="Menu tray — Sáng"> | <img src="docs/screenshots/taskbar-icon.png" alt="Icon trên taskbar"> |
 
 <p align="center">
-  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — giao diện Sáng">
+  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — giao diện Sáng Windows 11 và menu tray">
 </p>
 
 </details>
@@ -85,7 +94,7 @@ cargo build --release --bin AudioKeepAlive
 .\target\release\AudioKeepAlive.exe
 ```
 
-Hoặc dùng script có sẵn (`pwsh -File scripts\build.ps1`) để test, build và xuất sang `dist\AudioKeepAlive.exe`.
+Hoặc dùng script có sẵn (`pwsh -File scripts\build.ps1`) để test (`16/16`), build và xuất sang `dist\AudioKeepAlive.exe`.
 
 ## Cách dùng
 
@@ -121,13 +130,14 @@ Chi tiết định dạng sự kiện xem tại [docs/LOGGING.md](docs/LOGGING.m
 
 Đo trên Windows 11 (14 luồng CPU) với loa LG SP2 A2DP 48 kHz:
 
-| Chỉ số | Trước tối ưu | Sau tối ưu |
+| Chỉ số | Trước tối ưu | Sau tối ưu (`v1.0.1`) |
 | --- | --- | --- |
 | Kích thước exe | 12,0 MB | **~5,6 MB** |
 | Working Set (hiện cửa sổ, idle) | 85,8 MB | **13–17 MB** |
 | Working Set (ẩn dưới tray) | 85,7 MB | **4–6 MB** |
 | Private commit | 64,1 MB | **63–65 MB** *(nền GPUI + Direct3D)* |
-| CPU (ẩn dưới tray) | ~1,0 % một nhân | **~0,3–0,6 %** một nhân *(0 lần wake UI/giây)* |
+| Đánh thức UI / Engine khi tắt | ~19,2 lần/giây | **0 lần/giây** |
+| CPU (ẩn dưới tray, đang giữ kết nối) | ~1,0 % một nhân | **~0,3–0,6 %** một nhân *(0 wake UI/giây)* |
 
 > **Khuyên dùng:** Bật **Khởi động cùng Windows** rồi ẩn xuống tray (`×` / `—`) để giữ mức RAM resident ~4–6 MB và CPU gần như 0%. Chi tiết đo đạc và kiến trúc: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [TEST-REPORT.md](docs/TEST-REPORT.md).
 

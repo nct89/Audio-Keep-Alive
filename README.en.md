@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="docs/screenshots/app-icon.png" width="88" alt="Audio Keep-Alive">
-  <h1>Audio Keep-Alive</h1>
-  <p><strong>Keep Bluetooth speakers and headphones awake with a nearly silent WASAPI audio stream.</strong></p>
+  <img src="docs/screenshots/readme-banner-en.png" alt="Audio Keep-Alive — Keep Bluetooth speakers &amp; headphones awake">
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#installation"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
@@ -13,6 +11,7 @@
   </p>
   <p>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><b>Download</b></a> ·
+    <a href="#video-demo">Video demo</a> ·
     <a href="#features">Features</a> ·
     <a href="#screenshots">Screenshots</a> ·
     <a href="#installation">Installation</a> ·
@@ -22,24 +21,34 @@
   </p>
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — dark theme and tray menu">
-</p>
-
-**Audio Keep-Alive** is a lightweight **Windows 11** desktop app written in **Rust + GPUI**. Many Bluetooth soundbars and headphones power off automatically after a period without audio input (for example, the LG SP2 turns off after 15 minutes). Audio Keep-Alive plays a **WASAPI shared-mode** stream (48 kHz stereo 32-bit float, `18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`) to your chosen output so it stays awake — without playing music, taking exclusive audio control, or changing your default device or volume.
+**Audio Keep-Alive** is a lightweight **Windows 11 Fluent Design** desktop app written in **Rust + GPUI**. Many Bluetooth soundbars and headphones power off automatically after a period without audio input (for example, the LG SP2 turns off after 15 minutes). Audio Keep-Alive plays a **WASAPI shared-mode** stream (`48 kHz` stereo 32-bit float, `18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`) to your chosen output so it stays awake — without playing music, taking exclusive audio control, or changing your default device or volume.
 
 - **Download:** [`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe) (~5.6 MB, portable, no installer)
 - **Technical docs *(Vietnamese)*:** [Architecture](docs/ARCHITECTURE.md) · [Logging](docs/LOGGING.md) · [Test report](docs/TEST-REPORT.md)
 
+## Video demo
+
+<p align="center">
+  <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
+    <img src="docs/screenshots/demo-preview.gif" alt="Audio Keep-Alive 28-second showcase demo">
+  </a>
+  <br>
+  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>Watch the full 28-second showcase video (60fps · with soundtrack &amp; click SFX)</b></a></sub>
+</p>
+
 ## Features
 
 - **Smart device discovery:** Joins Core Audio render endpoints with paired Bluetooth devices by MAC address, filters out HFP-only phones, and lists powered-off paired devices so you can pre-select them.
-- **Four clear states & self-healing:** `OFF`, `KEEP-ALIVE ON`, `WAITING`, and `SCANNING / ERROR`. Automatically waits when a device disconnects and reopens the stream with exponential backoff (0.5 → 5 s, up to 30 s on persistent failures).
+- **Four clear states & 24/7 self-healing:** `OFF`, `KEEP-ALIVE ON`, `WAITING`, and `SCANNING / ERROR`. Automatically waits when a device disconnects and reopens the stream with exponential backoff (`0.5 → 5 s`, capped at `30 s` on persistent failures).
 - **Configurable signal profile:** Defaults to `Ultrasonic` (virtually inaudible); switch to `AudibleGuard` or `Silence` in `settings.json`.
-- **GPUI interface + matching tray menu:** 560×360 window following Windows Light/Dark mode (with a quick titlebar toggle), plus a custom GDI+ tray popup that recovers automatically if Explorer restarts.
-- **Portable & built for 24/7 use:** Single `.exe`, no Administrator rights, no services/drivers, no network access, and live 5 MB log rotation for multi-week uptime.
+- **Windows 11 Fluent UI + compact tray menu:** `560×312` window with a layered `36 px` titlebar, flush `46×36 px` caption buttons, uniform `32 px` controls, and smooth `220 ms` Light/Dark switching synced to Windows. The custom GDI+ tray popup (`258×246`, header-free) matches Windows Light/Dark mode and auto-recovers if Explorer restarts.
+- **Ultra-lean & built for multi-week uptime:** Single portable `.exe` (~5.6 MB), no Administrator rights, no services/drivers, zero network/telemetry; `0 wake/s` when OFF, `0 UI wake/s` & `4–6 MB RAM` in the tray, and live `5 MB` runtime log rotation.
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — Windows 11 dark theme and tray menu">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/feature-states.png" alt="Four states: OFF, KEEP-ALIVE ON, WAITING FOR DEVICE, SCANNING">
@@ -50,7 +59,7 @@
 | <img src="docs/screenshots/02-running.png" alt="Keep-alive running — dark"> | <img src="docs/screenshots/07-light.png" alt="Keep-alive running — light"> |
 
 <details>
-<summary>More screenshots (device dropdown, menus, tray, taskbar)</summary>
+<summary>More screenshots (device dropdown, menus, tray, light hero)</summary>
 
 | | |
 |:---:|:---:|
@@ -59,7 +68,7 @@
 | <img src="docs/screenshots/10-tray-menu-light.png" alt="Tray menu — light"> | <img src="docs/screenshots/taskbar-icon.png" alt="Taskbar icon"> |
 
 <p align="center">
-  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — light theme">
+  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — Windows 11 light theme and tray menu">
 </p>
 
 </details>
@@ -85,7 +94,7 @@ cargo build --release --bin AudioKeepAlive
 .\target\release\AudioKeepAlive.exe
 ```
 
-Or run `pwsh -File scripts\build.ps1` to test, build, and copy to `dist\AudioKeepAlive.exe`.
+Or run `pwsh -File scripts\build.ps1` to run all tests (`16/16`), build, and copy to `dist\AudioKeepAlive.exe`.
 
 ## Usage
 
@@ -123,13 +132,14 @@ See [docs/LOGGING.md](docs/LOGGING.md) for full event documentation.
 
 Measured on Windows 11 (14 logical CPUs) with an LG SP2 A2DP 48 kHz speaker:
 
-| Metric | Before | Optimised |
+| Metric | Before | Optimised (`v1.0.1`) |
 | --- | --- | --- |
 | Executable size | 12.0 MB | **~5.6 MB** |
 | Working set (window visible, idle) | 85.8 MB | **13–17 MB** |
 | Working set (hidden in tray) | 85.7 MB | **4–6 MB** |
 | Private commit | 64.1 MB | **63–65 MB** *(GPUI + Direct3D baseline)* |
-| CPU (hidden in tray) | ~1.0% of 1 core | **~0.3–0.6%** of 1 core *(0 UI wakeups/s)* |
+| UI / Engine wakeups when OFF | ~19.2 / sec | **0 / sec** |
+| CPU (hidden in tray, streaming) | ~1.0% of 1 core | **~0.3–0.6%** of 1 core *(0 UI wakeups/s)* |
 
 > **Tip:** Enable **Start with Windows** and hide to the tray (`×` / `—`) for ~4–6 MB resident RAM and near-zero CPU usage. Full details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [TEST-REPORT.md](docs/TEST-REPORT.md).
 

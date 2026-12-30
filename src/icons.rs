@@ -11,15 +11,15 @@ use gpui_x::{prelude::*, px, svg, Rgba, Svg};
 /// same optical center. Standalone glyphs (minimize/close) use `icon_centered`.
 const LABEL_ICON_NUDGE: f32 = 1.5;
 
+pub fn icon_centered(kind: &str, color: Rgba, size: f32) -> Svg {
+    build_icon(kind, color, size, 0.0)
+}
+
 pub fn icon(kind: &str, color: Rgba, size: f32) -> Svg {
     // The three tiny menu dots are visually lighter and read slightly higher
     // than the word "Menu"; give them a touch more downward correction.
     let extra = if kind == "dots" { 0.75 } else { 0.0 };
     build_icon(kind, color, size, LABEL_ICON_NUDGE + extra)
-}
-
-pub fn icon_centered(kind: &str, color: Rgba, size: f32) -> Svg {
-    build_icon(kind, color, size, 0.0)
 }
 
 fn build_icon(kind: &str, color: Rgba, size: f32, nudge: f32) -> Svg {
@@ -29,8 +29,8 @@ fn build_icon(kind: &str, color: Rgba, size: f32, nudge: f32) -> Svg {
         "speaker" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>"##,
         "headphones" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>"##,
         "chevron" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>"##,
-        "minus" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>"##,
-        "close" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>"##,
+        "minus" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h16"/></svg>"##,
+        "close" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>"##,
         "refresh" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.8-6.3"/><path d="M20.5 3.5v5h-5"/></svg>"##,
         "play" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.8 20 12 7.5 19.2V4.8Z"/></svg>"##,
         "pause" => br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6.8" y="5" width="3.6" height="14" rx="1.4"/><rect x="13.6" y="5" width="3.6" height="14" rx="1.4"/></svg>"##,

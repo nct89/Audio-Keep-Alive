@@ -6,7 +6,7 @@
 //! change brings the window back in sync with Windows.
 
 pub const WINDOW_W: f32 = 560.0;
-pub const WINDOW_H: f32 = 360.0;
+pub const WINDOW_H: f32 = 312.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThemeMode {
@@ -68,12 +68,15 @@ pub struct Palette {
 
     pub off_bg: u32,
     pub off_fg: u32,
+    pub off_border: u32,
     pub off_badge: u32,
     pub on_bg: u32,
     pub on_fg: u32,
+    pub on_border: u32,
     pub on_badge: u32,
     pub wait_bg: u32,
     pub wait_fg: u32,
+    pub wait_border: u32,
     pub wait_badge: u32,
     pub wait_status: u32,
     pub run_status: u32,
@@ -84,6 +87,8 @@ pub struct Palette {
     pub menu_hover: u32,
     pub menu_separator: u32,
 
+    pub titlebar_bg: u32,
+    pub titlebar_border: u32,
     pub title_text: u32,
     pub title_icon: u32,
     pub title_button_icon: u32,
@@ -108,133 +113,142 @@ pub struct Palette {
     pub toggle_hover_bg: u32,
 }
 
-/// Light palette, unchanged from the approved warm design.
+/// Windows 11 Fluent Design Light palette with calm, accessible semantic tones.
 pub const LIGHT: Palette = Palette {
-    bg: 0xF7F6F2,
-    surface: 0xFCFBF9,
-    surface_hover: 0xF1F0EC,
-    text: 0x1E1D1B,
-    text_strong: 0x242320,
-    text_muted: 0x6B6963,
-    text_faint: 0x9A9791,
-    border: 0xE3E2DE,
-    border_strong: 0xD2D0CA,
-    border_soft: 0xEBEAE6,
+    bg: 0xFAFAFA,
+    surface: 0xFFFFFF,
+    surface_hover: 0xF3F3F3,
+    text: 0x1A1A1A,
+    text_strong: 0x1A1A1A,
+    text_muted: 0x616161,
+    text_faint: 0x8F8F8F,
+    border: 0xE5E5E5,
+    border_strong: 0xCCCCCC,
+    border_soft: 0xECECEC,
 
-    blue: 0x036DC3,
-    blue_hover: 0x005EAE,
+    blue: 0x0067C0,
+    blue_hover: 0x005AA8,
     blue_icon: 0xFFFFFF,
 
-    disabled_bg: 0xF8F7F3,
-    disabled_border: 0xE6E5E1,
-    disabled_text: 0xA3A19C,
-    disabled_icon: 0xB1AFA9,
+    disabled_bg: 0xF5F5F5,
+    disabled_border: 0xE6E6E6,
+    disabled_text: 0x9E9E9E,
+    disabled_icon: 0xA8A8A8,
 
-    off_bg: 0xF7DEDB,
-    off_fg: 0x9E2A26,
-    off_badge: 0xCB3532,
-    on_bg: 0xD9ECDD,
-    on_fg: 0x1E6B3C,
-    on_badge: 0x2A955D,
-    wait_bg: 0xF8E8CE,
-    wait_fg: 0x8A5A0B,
-    wait_badge: 0xD79316,
-    wait_status: 0x8A5A0B,
-    run_status: 0x3F5D4A,
-    danger: 0x9E2A26,
+    off_bg: 0xFBE4E6,
+    off_fg: 0xA4262C,
+    off_border: 0xF3CDD0,
+    off_badge: 0xC42B1C,
+    on_bg: 0xDFF3E4,
+    on_fg: 0x166534,
+    on_border: 0xC4E5CC,
+    on_badge: 0x248249,
+    wait_bg: 0xFDF2D0,
+    wait_fg: 0x85550A,
+    wait_border: 0xEFE0AD,
+    wait_badge: 0xC48312,
+    wait_status: 0x85550A,
+    run_status: 0x2F5E41,
+    danger: 0xB82924,
     badge_text: 0xFFFFFF,
 
-    menu_bg: 0xFCFBF9,
-    menu_hover: 0xF1F0EC,
-    menu_separator: 0xE9E8E3,
+    menu_bg: 0xFFFFFF,
+    menu_hover: 0xF3F3F3,
+    menu_separator: 0xE8E8E8,
 
-    title_text: 0x383632,
-    title_icon: 0x6C6963,
-    title_button_icon: 0x403E3A,
-    title_min_hover: 0xEDECE8,
-    title_close_hover: 0xEFDAD7,
-    section_label: 0x5E5C57,
+    titlebar_bg: 0xF3F3F3,
+    titlebar_border: 0xEAEAEA,
+    title_text: 0x1F1F1F,
+    title_icon: 0x5F5F5F,
+    title_button_icon: 0x242424,
+    title_min_hover: 0xE6E6E6,
+    title_close_hover: 0xC42B1C,
+    section_label: 0x616161,
 
-    combo_icon: 0x5E5B55,
-    combo_chevron: 0x6A6862,
-    combo_alert: 0x9A9791,
-    combo_scan_icon: 0x9A9791,
-    combo_scan_chevron: 0xB8B5AF,
-    combo_scanning_bg: 0xF4F3EF,
-    combo_hover_bg: 0xFFFFFF,
-    outline_icon: 0x4A4843,
+    combo_icon: 0x5C5C5C,
+    combo_chevron: 0x616161,
+    combo_alert: 0x8F8F8F,
+    combo_scan_icon: 0x8F8F8F,
+    combo_scan_chevron: 0xB0B0B0,
+    combo_scanning_bg: 0xF5F5F5,
+    combo_hover_bg: 0xF5F5F5,
+    outline_icon: 0x424242,
 
-    toggle_track: 0xF2F0EC,
-    toggle_border: 0xE1DED8,
-    toggle_selected_bg: 0x0B84E6,
+    toggle_track: 0xE6E6E6,
+    toggle_border: 0xD8D8D8,
+    toggle_selected_bg: 0x0067C0,
     toggle_selected_fg: 0xFFFFFF,
-    toggle_idle_fg: 0x7A766F,
-    toggle_hover_bg: 0xE8E5DF,
+    toggle_idle_fg: 0x5C5C5C,
+    toggle_hover_bg: 0xDDDDDD,
 };
 
-/// Warm charcoal dark palette: same layout and accent blue, with softened
-/// surfaces and accessible light text for dark Windows sessions.
+/// Windows 11 Fluent Design Dark palette with calm, eye-friendly semantic tones.
 pub const DARK: Palette = Palette {
-    bg: 0x181816,
-    surface: 0x242321,
-    surface_hover: 0x2E2C29,
-    text: 0xF0EDE7,
-    text_strong: 0xFAF8F3,
-    text_muted: 0xB3AEA6,
-    text_faint: 0x837E76,
-    border: 0x3D3A35,
-    border_strong: 0x5B564E,
-    border_soft: 0x302E2A,
+    bg: 0x272727,
+    surface: 0x303030,
+    surface_hover: 0x393939,
+    text: 0xF2F2F2,
+    text_strong: 0xFFFFFF,
+    text_muted: 0xB3B3B3,
+    text_faint: 0x858585,
+    border: 0x3D3D3D,
+    border_strong: 0x525252,
+    border_soft: 0x353535,
 
-    blue: 0x0D7BD9,
-    blue_hover: 0x268FEB,
+    blue: 0x0078D4,
+    blue_hover: 0x1988DE,
     blue_icon: 0xFFFFFF,
 
-    disabled_bg: 0x252422,
-    disabled_border: 0x36332F,
-    disabled_text: 0x716D66,
-    disabled_icon: 0x726E67,
+    disabled_bg: 0x2C2C2C,
+    disabled_border: 0x383838,
+    disabled_text: 0x737373,
+    disabled_icon: 0x737373,
 
-    off_bg: 0x3B2422,
-    off_fg: 0xFFB4AE,
-    off_badge: 0xC94440,
-    on_bg: 0x1C3326,
-    on_fg: 0x8FDCAE,
-    on_badge: 0x2C8F58,
-    wait_bg: 0x392D1B,
-    wait_fg: 0xF0C47C,
+    off_bg: 0x3C2323,
+    off_fg: 0xF7A8A4,
+    off_border: 0x523030,
+    off_badge: 0xC43E3B,
+    on_bg: 0x1D3326,
+    on_fg: 0x8CD9AC,
+    on_border: 0x2A4736,
+    on_badge: 0x298552,
+    wait_bg: 0x3A2E1B,
+    wait_fg: 0xECC27A,
+    wait_border: 0x4F3F25,
     wait_badge: 0xB37D1B,
-    wait_status: 0xE5C38B,
-    run_status: 0xA8C9B2,
-    danger: 0xFF9E98,
+    wait_status: 0xE2BF84,
+    run_status: 0x9BC4AC,
+    danger: 0xF7A8A4,
     badge_text: 0xFFFFFF,
 
-    menu_bg: 0x242321,
-    menu_hover: 0x302E2B,
-    menu_separator: 0x393631,
+    menu_bg: 0x2C2C2C,
+    menu_hover: 0x373737,
+    menu_separator: 0x3C3C3C,
 
-    title_text: 0xE8E4DD,
-    title_icon: 0xA9A49C,
-    title_button_icon: 0xD0CCC4,
-    title_min_hover: 0x2D2C29,
-    title_close_hover: 0x4A2A27,
-    section_label: 0xB6B1A9,
+    titlebar_bg: 0x202020,
+    titlebar_border: 0x2B2B2B,
+    title_text: 0xEFEFEF,
+    title_icon: 0xB3B3B3,
+    title_button_icon: 0xEAEAEA,
+    title_min_hover: 0x303030,
+    title_close_hover: 0xC42B1C,
+    section_label: 0xADADAD,
 
-    combo_icon: 0xC4BFB7,
-    combo_chevron: 0xAAA69E,
-    combo_alert: 0x938F88,
-    combo_scan_icon: 0x8E8A84,
-    combo_scan_chevron: 0x79756F,
-    combo_scanning_bg: 0x282725,
-    combo_hover_bg: 0x2D2B28,
-    outline_icon: 0xCFCBC3,
+    combo_icon: 0xC8C8C8,
+    combo_chevron: 0xADADAD,
+    combo_alert: 0x858585,
+    combo_scan_icon: 0x858585,
+    combo_scan_chevron: 0x737373,
+    combo_scanning_bg: 0x2C2C2C,
+    combo_hover_bg: 0x383838,
+    outline_icon: 0xD4D4D4,
 
-    toggle_track: 0x24262A,
-    toggle_border: 0x3A3D42,
-    toggle_selected_bg: 0x1689EC,
+    toggle_track: 0x2B2B2B,
+    toggle_border: 0x3B3B3B,
+    toggle_selected_bg: 0x0078D4,
     toggle_selected_fg: 0xFFFFFF,
-    toggle_idle_fg: 0xAAA9A7,
-    toggle_hover_bg: 0x303236,
+    toggle_idle_fg: 0xA8A8A8,
+    toggle_hover_bg: 0x353535,
 };
 
 /// Blend two packed RGB colors. Used for the theme cross-fade and the sliding
@@ -274,12 +288,15 @@ impl Palette {
             disabled_icon: lerp_color(self.disabled_icon, other.disabled_icon, t),
             off_bg: lerp_color(self.off_bg, other.off_bg, t),
             off_fg: lerp_color(self.off_fg, other.off_fg, t),
+            off_border: lerp_color(self.off_border, other.off_border, t),
             off_badge: lerp_color(self.off_badge, other.off_badge, t),
             on_bg: lerp_color(self.on_bg, other.on_bg, t),
             on_fg: lerp_color(self.on_fg, other.on_fg, t),
+            on_border: lerp_color(self.on_border, other.on_border, t),
             on_badge: lerp_color(self.on_badge, other.on_badge, t),
             wait_bg: lerp_color(self.wait_bg, other.wait_bg, t),
             wait_fg: lerp_color(self.wait_fg, other.wait_fg, t),
+            wait_border: lerp_color(self.wait_border, other.wait_border, t),
             wait_badge: lerp_color(self.wait_badge, other.wait_badge, t),
             wait_status: lerp_color(self.wait_status, other.wait_status, t),
             run_status: lerp_color(self.run_status, other.run_status, t),
@@ -288,6 +305,8 @@ impl Palette {
             menu_bg: lerp_color(self.menu_bg, other.menu_bg, t),
             menu_hover: lerp_color(self.menu_hover, other.menu_hover, t),
             menu_separator: lerp_color(self.menu_separator, other.menu_separator, t),
+            titlebar_bg: lerp_color(self.titlebar_bg, other.titlebar_bg, t),
+            titlebar_border: lerp_color(self.titlebar_border, other.titlebar_border, t),
             title_text: lerp_color(self.title_text, other.title_text, t),
             title_icon: lerp_color(self.title_icon, other.title_icon, t),
             title_button_icon: lerp_color(self.title_button_icon, other.title_button_icon, t),
@@ -341,7 +360,9 @@ mod tests {
         assert_eq!(ThemeMode::Dark.as_str(), "dark");
         assert!(LIGHT.toggle_selected_bg != DARK.toggle_selected_bg);
         assert!(DARK.toggle_track != LIGHT.toggle_track);
-        assert!(DARK.title_close_hover != LIGHT.title_close_hover);
+        assert!(DARK.titlebar_bg != LIGHT.titlebar_bg);
+        assert_eq!(LIGHT.title_close_hover, 0xC42B1C);
+        assert_eq!(DARK.title_close_hover, 0xC42B1C);
     }
 
     #[test]
@@ -351,7 +372,10 @@ mod tests {
         assert_eq!(lerp_color(0x000000, 0xFFFFFF, 0.5), 0x808080);
         assert_eq!(LIGHT.lerp(DARK, 0.0).bg, LIGHT.bg);
         assert_eq!(LIGHT.lerp(DARK, 1.0).bg, DARK.bg);
-        assert_eq!(LIGHT.lerp(DARK, 0.5).toggle_selected_fg, 0xFFFFFF);
-        assert_eq!(LIGHT.lerp(DARK, 0.5).title_close_hover, lerp_color(LIGHT.title_close_hover, DARK.title_close_hover, 0.5));
+        assert_eq!(LIGHT.lerp(DARK, 0.5).badge_text, 0xFFFFFF);
+        assert_eq!(
+            LIGHT.lerp(DARK, 0.5).titlebar_bg,
+            lerp_color(LIGHT.titlebar_bg, DARK.titlebar_bg, 0.5)
+        );
     }
 }

@@ -1,7 +1,5 @@
 <div align="center">
-  <img src="docs/screenshots/app-icon.png" width="88" alt="Audio Keep-Alive">
-  <h1>Audio Keep-Alive</h1>
-  <p><strong>使用几乎无声的 WASAPI 音频流，让蓝牙音箱和耳机保持在线。</strong></p>
+  <img src="docs/screenshots/readme-banner-zh.png" alt="Audio Keep-Alive — 让蓝牙音箱与耳机保持在线">
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-000000?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust"></a>
     <a href="#安装"><img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&amp;logo=windows11&amp;logoColor=white" alt="Windows 11"></a>
@@ -13,6 +11,7 @@
   </p>
   <p>
     <a href="https://github.com/nct89/Audio-Keep-Alive/releases/latest"><b>下载</b></a> ·
+    <a href="#视频演示">视频演示</a> ·
     <a href="#功能特性">功能特性</a> ·
     <a href="#界面截图">界面截图</a> ·
     <a href="#安装">安装</a> ·
@@ -22,24 +21,34 @@
   </p>
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — 深色主题与托盘菜单">
-</p>
-
-**Audio Keep-Alive** 是一款用 **Rust + GPUI** 编写的轻量级 **Windows 11** 桌面应用。许多蓝牙回音壁和耳机在一段时间内没有音频输入就会自动关机（例如 LG SP2 在 15 分钟后自动断电）。本应用会向你选择的输出设备持续发送一条 **WASAPI 共享模式** 音频流（48 kHz 立体声 32 位浮点，`18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`），让设备保持唤醒——无需播放音乐，不独占音频，也不更改默认设备或系统音量。
+**Audio Keep-Alive** 是一款采用 **Windows 11 Fluent Design** 风格、以 **Rust + GPUI** 编写的轻量级桌面应用。许多蓝牙回音壁和耳机在一段时间内没有音频输入就会自动关机（例如 LG SP2 在 15 分钟后自动断电）。本应用会向所选输出设备持续发送一条 **WASAPI 共享模式** 音频流（`48 kHz` 立体声 32 位浮点，`18 kHz @ −60 dBFS + 1 kHz @ −78 dBFS`），让设备保持唤醒——无需播放音乐，不独占音频，也不更改默认设备或系统音量。
 
 - **下载：**[`AudioKeepAlive.exe`](https://github.com/nct89/Audio-Keep-Alive/releases/latest/download/AudioKeepAlive.exe)（约 5.6 MB，便携单文件，免安装）
 - **技术文档 *(越南语)*：**[架构](docs/ARCHITECTURE.md) · [日志](docs/LOGGING.md) · [测试报告](docs/TEST-REPORT.md)
 
+## 视频演示
+
+<p align="center">
+  <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4">
+    <img src="docs/screenshots/demo-preview.gif" alt="Audio Keep-Alive 28 秒演示视频">
+  </a>
+  <br>
+  <sub>▶ <a href="https://github.com/nct89/Audio-Keep-Alive/blob/main/docs/demo/AudioKeepAlive-Showcase-28s.mp4"><b>观看完整 28 秒演示视频（60fps · 含配乐与鼠标点击音效）</b></a></sub>
+</p>
+
 ## 功能特性
 
 - **自动识别设备：**按 MAC 地址合并 Core Audio 渲染端点与已配对蓝牙设备，过滤仅含 HFP 的手机，并列出当前关机的已配对设备供提前选择。
-- **四种状态与自动恢复：**`关闭`、`保持连接`、`等待设备`、`扫描/错误`。设备断连时自动进入等待，并在恢复后以指数退避（0.5 → 5 秒，持续失败最高 30 秒）自动重连。
+- **四种状态与 24/7 自动恢复：**`关闭`、`保持连接`、`等待设备`、`扫描/错误`。设备断连时自动进入等待，并在恢复后以指数退避（`0.5 → 5 秒`，持续失败上限 `30 秒`）自动重连。
 - **信号配置可选：**默认 `Ultrasonic`（几乎不可闻）；可在 `settings.json` 中切换 `AudibleGuard` 或 `Silence`。
-- **GPUI 界面与托盘同步：**560×360 窗口默认跟随 Windows 浅色/深色主题（标题栏支持快捷切换）；自绘 GDI+ 托盘菜单风格一致，且在资源管理器重启后自动恢复图标。
-- **轻量、适合 24/7 长期运行：**单个 `.exe`，无需管理员权限，无服务/驱动，不联网，支持运行中 5 MB 自动日志轮转。
+- **Windows 11 Fluent 界面与紧凑托盘：**`560×312` 窗口配 `36 px` 分层标题栏、贴边 `46×36 px` 窗口控制按钮、统一 `32 px` 控件高度及 `220 ms` 浅色/深色平滑切换。GDI+ 自绘托盘菜单（`258×246`，去冗余标题）自动跟随 Windows 主题，并在资源管理器重启后自动恢复图标。
+- **轻量、适合多周连续运行：**单个 `.exe`（约 5.6 MB），无需管理员权限，无服务/驱动，零联网/遥测；关闭时 `0 次唤醒/秒`，隐藏到托盘时 UI `0 次唤醒/秒`、内存 `4–6 MB`，支持运行中 `5 MB` 自动日志轮转。
 
 ## 界面截图
+
+<p align="center">
+  <img src="docs/screenshots/hero-dark.png" alt="Audio Keep-Alive — Windows 11 深色主题与托盘菜单">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/feature-states.png" alt="四种状态：关闭、保持连接、等待设备、扫描中">
@@ -50,7 +59,7 @@
 | <img src="docs/screenshots/02-running.png" alt="保持连接 — 深色"> | <img src="docs/screenshots/07-light.png" alt="保持连接 — 浅色"> |
 
 <details>
-<summary>查看更多截图（设备列表、菜单、托盘、任务栏）</summary>
+<summary>查看更多截图（设备列表、菜单、托盘、浅色总览）</summary>
 
 | | |
 |:---:|:---:|
@@ -59,7 +68,7 @@
 | <img src="docs/screenshots/10-tray-menu-light.png" alt="托盘菜单 — 浅色"> | <img src="docs/screenshots/taskbar-icon.png" alt="任务栏图标"> |
 
 <p align="center">
-  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — 浅色主题">
+  <img src="docs/screenshots/hero-light.png" alt="Audio Keep-Alive — Windows 11 浅色主题与托盘菜单">
 </p>
 
 </details>
@@ -85,7 +94,7 @@ cargo build --release --bin AudioKeepAlive
 .\target\release\AudioKeepAlive.exe
 ```
 
-也可以运行 `pwsh -File scripts\build.ps1` 自动完成测试、构建并输出到 `dist\AudioKeepAlive.exe`。
+也可以运行 `pwsh -File scripts\build.ps1` 自动完成测试（`16/16`）、构建并输出到 `dist\AudioKeepAlive.exe`。
 
 ## 使用方法
 
@@ -123,13 +132,14 @@ cargo build --release --bin AudioKeepAlive
 
 在 Windows 11（14 逻辑线程）与 LG SP2 A2DP 48 kHz 音箱上的实测对比：
 
-| 指标 | 优化前 | 优化后 |
+| 指标 | 优化前 | 优化后 (`v1.0.1`) |
 | --- | --- | --- |
 | exe 体积 | 12.0 MB | **约 5.6 MB** |
 | 工作集（窗口可见、空闲） | 85.8 MB | **13–17 MB** |
 | 工作集（隐藏到托盘） | 85.7 MB | **4–6 MB** |
 | 私有提交 | 64.1 MB | **63–65 MB** *(GPUI + Direct3D 基础内存)* |
-| CPU（隐藏到托盘） | 约 1.0% 单核 | **约 0.3–0.6%** 单核 *(UI 0 次唤醒/秒)* |
+| 关闭时的 UI / 引擎唤醒次数 | 约 19.2 次/秒 | **0 次/秒** |
+| CPU（隐藏到托盘、运行中） | 约 1.0% 单核 | **约 0.3–0.6%** 单核 *(UI 0 次唤醒/秒)* |
 
 > **建议：**开启 **随 Windows 启动** 并隐藏到托盘（`×` / `—`），可长期保持 4–6 MB 驻留内存与极低 CPU 占用。详情见 [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [TEST-REPORT.md](docs/TEST-REPORT.md)。
 

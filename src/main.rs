@@ -37,19 +37,23 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 use theme::{Palette, ThemeMode};
 
-// Device row geometry: the selector and its dropdown share one width so the
-// popup never hangs over the adjacent "Quét lại" button.
-const BODY_PAD_X: f32 = 24.0;
-const BODY_PAD_TOP: f32 = 4.0;
-const DEVICE_ROW_GAP: f32 = 10.0;
-const SCAN_BTN_W: f32 = 108.0;
+// Windows 11 Fluent Design geometry: 36 px chrome titlebar, flush 46x36
+// caption buttons, 32 px uniform controls with 5 px corner radius and 8 px
+// overlay/card radius on a clean 4 px spacing grid.
+const BODY_PAD_X: f32 = 20.0;
+const BODY_PAD_TOP: f32 = 14.0;
+const CONTROL_H: f32 = 32.0;
+const CONTROL_RADIUS: f32 = 5.0;
+const OVERLAY_RADIUS: f32 = 8.0;
+const DEVICE_ROW_GAP: f32 = 8.0;
+const SCAN_BTN_W: f32 = 98.0;
 const DEVICE_SELECTOR_W: f32 =
     theme::WINDOW_W - BODY_PAD_X * 2.0 - DEVICE_ROW_GAP - SCAN_BTN_W;
-const TITLEBAR_H: f32 = 52.0;
-const CAPTION_BTN_SIZE: f32 = 28.0;
-const THEME_TOGGLE_W: f32 = 114.0;
-const THEME_TOGGLE_H: f32 = 28.0;
-const THEME_SEGMENT_W: f32 = 54.0;
+const TITLEBAR_H: f32 = 36.0;
+const CAPTION_BTN_W: f32 = 46.0;
+const THEME_TOGGLE_W: f32 = 104.0;
+const THEME_TOGGLE_H: f32 = 24.0;
+const THEME_SEGMENT_W: f32 = 49.0;
 const THEME_ANIM_MS: u64 = 220;
 
 /// Tray/close policy shared with the platform close hook (Alt+F4, taskbar
@@ -1068,16 +1072,16 @@ impl AppView {
             .id(id)
             .w(px(THEME_SEGMENT_W))
             .h_full()
-            .rounded(px(11.))
+            .rounded(px(9.))
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(4.))
+            .gap(px(3.5))
             .cursor_pointer()
-            .text_size(px(11.))
+            .text_size(px(10.5))
             .font_weight(weight)
             .text_color(rgb(fg))
-            .child(icons::icon(icon_kind, rgb(fg), 12.5))
+            .child(icons::icon(icon_kind, rgb(fg), 11.))
             .child(label)
             .on_click(cx.listener(move |this, _, _, cx| this.on_select_theme(target, cx)))
     }
@@ -1108,7 +1112,7 @@ impl AppView {
             .w(px(THEME_TOGGLE_W))
             .h(px(THEME_TOGGLE_H))
             .p(px(2.))
-            .rounded(px(14.))
+            .rounded(px(12.))
             .border_1()
             .border_color(rgb(p.toggle_border))
             .bg(rgb(p.toggle_track))
@@ -1120,8 +1124,8 @@ impl AppView {
                     .top(px(2.))
                     .left(px(indicator_left))
                     .w(px(THEME_SEGMENT_W))
-                    .h(px(22.))
-                    .rounded(px(11.))
+                    .h(px(18.))
+                    .rounded(px(9.))
                     .bg(rgb(p.toggle_selected_bg)),
             )
             .child(self.theme_segment(
@@ -1148,9 +1152,8 @@ impl AppView {
         let p = self.palette();
         let minimize = div()
             .id("window-minimize")
-            .w(px(CAPTION_BTN_SIZE))
-            .h(px(CAPTION_BTN_SIZE))
-            .rounded(px(7.))
+            .w(px(CAPTION_BTN_W))
+            .h_full()
             .flex()
             .items_center()
             .justify_center()
@@ -1181,12 +1184,12 @@ impl AppView {
                 }
                 cx.notify();
             }))
-            .child(icons::icon_centered("minus", rgb(p.title_button_icon), 14.));
+            .child(icons::icon_centered("minus", rgb(p.title_button_icon), 11.));
         let close = div()
             .id("window-close")
-            .w(px(CAPTION_BTN_SIZE))
-            .h(px(CAPTION_BTN_SIZE))
-            .rounded(px(7.))
+            .group("win-close")
+            .w(px(CAPTION_BTN_W))
+            .h_full()
             .flex()
             .items_center()
             .justify_center()
@@ -1215,10 +1218,15 @@ impl AppView {
                     window.remove_window();
                 }
             }))
-            .child(icons::icon_centered("close", rgb(p.title_button_icon), 14.));
+            .child(
+                icons::icon_centered("close", rgb(p.title_button_icon), 11.)
+                    .group_hover("win-close", |style| style.text_color(rgb(0xFFFFFF))),
+            );
         div()
             .h(px(TITLEBAR_H))
-            .pr(px(BODY_PAD_X))
+            .flex_shrink_0()
+            .w_full()
+            .bg(rgb(p.titlebar_bg))
             .flex()
             .items_center()
             .child(
@@ -1230,92 +1238,88 @@ impl AppView {
                     .h_full()
                     .flex_grow(1.)
                     .window_control_area(WindowControlArea::Drag)
-                    // Vector tile of the app logo (the same white rounded tile
-                    // with four blue bars as the cropped desktop/taskbar icon).
+                    // 16x16 app icon aligned with the body grid + 12.5 px title.
                     .child(
                         div()
-                            .w(px(22.))
-                            .h(px(22.))
-                            .relative()
-                            .top(px(1.))
-                            .rounded(px(5.6))
+                            .w(px(16.))
+                            .h(px(16.))
+                            .rounded(px(4.))
                             .bg(rgb(0xFBFAF7))
                             .border_1()
                             .border_color(rgb(0xDDD8CF))
                             .flex()
                             .items_center()
                             .justify_center()
-                            .gap(px(1.25))
+                            .gap(px(0.9))
                             .child(
                                 div()
-                                    .w(px(2.6))
-                                    .h(px(6.4))
+                                    .w(px(1.8))
+                                    .h(px(4.5))
                                     .rounded_full()
                                     .bg(rgb(0x1587E8)),
                             )
                             .child(
                                 div()
-                                    .w(px(2.6))
-                                    .h(px(11.8))
+                                    .w(px(1.8))
+                                    .h(px(8.2))
                                     .rounded_full()
                                     .bg(rgb(0x0C7DE0)),
                             )
                             .child(
                                 div()
-                                    .w(px(2.6))
-                                    .h(px(12.8))
+                                    .w(px(1.8))
+                                    .h(px(9.0))
                                     .rounded_full()
                                     .bg(rgb(0x0D8BE6)),
                             )
                             .child(
                                 div()
-                                    .w(px(2.6))
-                                    .h(px(6.6))
+                                    .w(px(1.8))
+                                    .h(px(4.8))
                                     .rounded_full()
                                     .bg(rgb(0x18A8EA)),
                             ),
                     )
                     .child(
                         div()
-                            .text_size(px(13.5))
+                            .text_size(px(12.5))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(rgb(p.title_text))
-                            .child("Audio Keep-Alive 1.0"),
+                            .child("Audio Keep-Alive"),
                     ),
             )
             .child(self.theme_toggle(cx))
             .child(div().w(px(8.)))
             .child(minimize)
-            .child(div().w(px(4.)))
             .child(close)
     }
 
     fn header_element(&self, spec: &HeaderSpec) -> Div {
         let p = self.palette();
         div()
-            .h(px(56.))
+            .h(px(44.))
             .w_full()
             .flex()
             .items_center()
             .justify_between()
-            .px(px(18.))
-            .rounded(px(12.))
+            .px(px(14.))
+            .rounded(px(OVERLAY_RADIUS))
             .bg(rgb(spec.bg))
             .child(
                 div()
-                    .text_size(px(20.))
+                    .text_size(px(15.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(rgb(spec.fg))
                     .child(spec.title.clone()),
             )
             .child(
                 div()
-                    .px(px(10.))
-                    .py(px(5.))
-                    .rounded(px(6.))
+                    .px(px(8.))
+                    .py(px(3.5))
+                    .rounded(px(CONTROL_RADIUS))
                     .bg(rgb(spec.badge_bg))
-                    .text_size(px(11.5))
-                    .font_weight(FontWeight::BOLD)
+                    .text_size(px(10.5))
+                    .font_weight(FontWeight::SEMIBOLD)
                     .text_color(rgb(p.badge_text))
                     .child(spec.badge),
             )
@@ -1336,28 +1340,28 @@ impl AppView {
             .id("device-combo")
             .w(px(DEVICE_SELECTOR_W))
             .min_w(px(0.))
-            .h(px(38.))
-            .rounded(px(10.))
+            .h(px(CONTROL_H))
+            .rounded(px(CONTROL_RADIUS))
             .border_1()
             .border_color(rgb(border))
             .bg(rgb(bg))
             .flex()
             .items_center()
-            .gap(px(8.))
-            .px(px(13.));
+            .gap(px(7.))
+            .px(px(11.));
 
         if scanning {
             combo = combo
-                .child(icons::icon("refresh", rgb(p.combo_scan_icon), 17.))
+                .child(icons::icon("refresh", rgb(p.combo_scan_icon), 15.))
                 .child(
                     div()
                         .flex_1()
                         .min_w(px(0.))
-                        .text_size(px(13.5))
+                        .text_size(px(13.))
                         .text_color(rgb(p.text_faint))
                         .child("Đang tìm thiết bị..."),
                 )
-                .child(icons::icon("chevron", rgb(p.combo_scan_chevron), 16.));
+                .child(icons::icon("chevron", rgb(p.combo_scan_chevron), 14.5));
         } else if let Some(device) = &selected {
             let type_label = device.type_label();
             let state_label = device.state_label();
@@ -1373,7 +1377,7 @@ impl AppView {
                 .items_center()
                 .overflow_hidden()
                 .whitespace_nowrap()
-                .text_size(px(13.5));
+                .text_size(px(13.));
             texts = texts
                 .child(
                     div()
@@ -1393,30 +1397,30 @@ impl AppView {
                         .child(state_label),
                 );
             combo = combo
-                .child(icons::icon(device_kind_icon(device), rgb(p.combo_icon), 18.))
+                .child(icons::icon(device_kind_icon(device), rgb(p.combo_icon), 15.5))
                 .child(texts);
             if !device.connected {
                 combo = combo.child(
                     div()
-                        .w(px(7.))
-                        .h(px(7.))
+                        .w(px(6.5))
+                        .h(px(6.5))
                         .rounded_full()
                         .bg(rgb(p.wait_badge)),
                 );
             }
-            combo = combo.child(icons::icon("chevron", rgb(p.combo_chevron), 16.));
+            combo = combo.child(icons::icon("chevron", rgb(p.combo_chevron), 14.5));
         } else {
             combo = combo
-                .child(icons::icon("alert", rgb(p.combo_alert), 17.))
+                .child(icons::icon("alert", rgb(p.combo_alert), 15.))
                 .child(
                     div()
                         .flex_1()
                         .min_w(px(0.))
-                        .text_size(px(13.5))
+                        .text_size(px(13.))
                         .text_color(rgb(p.text_faint))
                         .child("Chưa có thiết bị âm thanh"),
                 )
-                .child(icons::icon("chevron", rgb(p.combo_chevron), 16.));
+                .child(icons::icon("chevron", rgb(p.combo_chevron), 14.5));
         }
 
         if !scanning {
@@ -1436,7 +1440,7 @@ impl AppView {
         let p = self.palette();
         let mut panel = div()
             .w(px(DEVICE_SELECTOR_W))
-            .rounded(px(12.))
+            .rounded(px(OVERLAY_RADIUS))
             .bg(rgb(p.menu_bg))
             .border_1()
             .border_color(rgb(p.border))
@@ -1477,7 +1481,7 @@ impl AppView {
                     .items_center()
                     .gap(px(8.))
                     .px(px(9.))
-                    .rounded(px(7.))
+                    .rounded(px(CONTROL_RADIUS))
                     .cursor_pointer()
                     .hover(move |style| style.bg(rgb(p.menu_hover)))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -1523,7 +1527,7 @@ impl AppView {
         deferred(
             div()
                 .absolute()
-                .top(px(44.))
+                .top(px(CONTROL_H + 5.0))
                 .left_0()
                 .occlude()
                 .child(panel),
@@ -1535,12 +1539,12 @@ impl AppView {
         let p = self.palette();
         let panel = div()
             .w(px(258.))
-            .rounded(px(12.))
+            .rounded(px(OVERLAY_RADIUS))
             .bg(rgb(p.menu_bg))
             .border_1()
             .border_color(rgb(p.border))
             .shadow_lg()
-            .p(px(6.))
+            .p(px(5.))
             .occlude()
             .flex()
             .flex_col()
@@ -1609,7 +1613,7 @@ impl AppView {
             div()
                 .absolute()
                 .right_0()
-                .bottom(px(46.))
+                .bottom(px(CONTROL_H + 6.0))
                 .occlude()
                 .child(panel),
         )
@@ -1658,19 +1662,19 @@ fn main_button(
 
     let mut button = div()
         .id(id)
-        .h(px(42.))
-        .rounded(px(10.))
+        .h(px(CONTROL_H))
+        .rounded(px(CONTROL_RADIUS))
         .border_1()
         .border_color(rgb(border))
         .bg(rgb(bg))
         .flex()
         .items_center()
         .justify_center()
-        .gap(px(8.))
-        .text_size(px(14.5))
+        .gap(px(7.))
+        .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(rgb(fg))
-        .child(icons::icon(icon_kind, rgb(icon_color), 18.))
+        .child(icons::icon(icon_kind, rgb(icon_color), 14.5))
         .child(label);
     if enabled {
         button = button.cursor_pointer();
@@ -1702,8 +1706,8 @@ fn outline_button(
     };
     let mut button = div()
         .id(id)
-        .h(px(38.))
-        .rounded(px(10.))
+        .h(px(CONTROL_H))
+        .rounded(px(CONTROL_RADIUS))
         .border_1()
         .border_color(rgb(if enabled {
             p.border
@@ -1718,17 +1722,17 @@ fn outline_button(
         .flex()
         .items_center()
         .justify_center()
-        .gap(px(7.))
-        .text_size(px(13.5))
+        .gap(px(6.))
+        .text_size(px(13.))
         .font_weight(FontWeight::MEDIUM)
         .text_color(rgb(fg));
     if icon_right {
         button = button
             .child(label)
-            .child(icons::icon(icon_kind, rgb(icon_color), 17.));
+            .child(icons::icon(icon_kind, rgb(icon_color), 14.5));
     } else {
         button = button
-            .child(icons::icon(icon_kind, rgb(icon_color), 17.))
+            .child(icons::icon(icon_kind, rgb(icon_color), 14.5))
             .child(label);
     }
     if enabled {
@@ -1764,15 +1768,15 @@ fn menu_row(
         .items_center()
         .gap(px(9.))
         .px(px(10.))
-        .py(px(8.))
-        .rounded(px(8.))
+        .py(px(7.))
+        .rounded(px(CONTROL_RADIUS))
         .cursor_pointer()
         .hover(move |style| style.bg(rgb(p.menu_hover)))
-        .child(icons::icon(icon_kind, rgb(p.text_muted), 17.))
+        .child(icons::icon(icon_kind, rgb(p.text_muted), 16.))
         .child(
             div()
                 .flex_1()
-                .text_size(px(13.5))
+                .text_size(px(13.))
                 .text_color(rgb(p.text))
                 .child(label),
         );
@@ -1818,15 +1822,15 @@ impl Render for AppView {
             .flex_1()
             .px(px(BODY_PAD_X))
             .pt(px(BODY_PAD_TOP))
-            .pb(px(14.));
+            .pb(px(16.));
 
         body = body.child(self.header_element(&header));
 
         body = body.child(
             div()
                 .mt(px(12.))
-                .mb(px(6.))
-                .text_size(px(11.5))
+                .mb(px(5.))
+                .text_size(px(11.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(rgb(p.section_label))
                 .child("THIẾT BỊ ÂM THANH"),
@@ -1861,13 +1865,13 @@ impl Render for AppView {
 
         body = body.child(
             div()
-                .mt(px(8.))
-                .text_size(px(12.5))
+                .mt(px(6.))
+                .text_size(px(12.))
                 .text_color(rgb(p.text_muted))
                 .child(detail_text),
         );
 
-        let mut button_row = div().mt(px(12.)).flex().w_full().gap(px(12.));
+        let mut button_row = div().mt(px(12.)).flex().w_full().gap(px(8.));
         button_row = button_row
             .child(
                 main_button(
@@ -1899,14 +1903,14 @@ impl Render for AppView {
 
         body = body.child(
             div()
-                .mt(px(10.))
-                .text_size(px(12.5))
+                .mt(px(8.))
+                .text_size(px(12.))
                 .text_color(rgb(status_color))
                 .child(status_text),
         );
 
         // Bottom row: Open Windows sound settings + Menu (with popup).
-        let mut bottom_row = div().mt(px(14.)).flex().w_full().gap(px(12.));
+        let mut bottom_row = div().mt(px(12.)).flex().w_full().gap(px(8.));
         bottom_row = bottom_row.child(
             outline_button(
                 "open-sound-btn",

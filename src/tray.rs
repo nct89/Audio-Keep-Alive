@@ -105,14 +105,14 @@ const SHADOW_PAD: f32 = 20.0;
 const SHADOW_OFFSET: f32 = 4.0;
 const SHADOW_BLUR: f32 = 16.0;
 const SHADOW_ALPHA: f32 = 0.32;
-const PANEL_RADIUS: f32 = 12.0;
+const PANEL_RADIUS: f32 = 8.0;
 const BORDER_W: f32 = 1.0;
 const PAD: f32 = 6.0;
 const SEP_H: f32 = 9.0;
-const ROW_H: f32 = 38.0;
+const ROW_H: f32 = 36.0;
 const ROW_X: f32 = 6.0;
 const ROW_W: f32 = 246.0;
-const ROW_RADIUS: f32 = 8.0;
+const ROW_RADIUS: f32 = 4.0;
 const ICON_X: f32 = 16.0;
 const ICON_SIZE: f32 = 17.0;
 const LABEL_X: f32 = 42.0;
@@ -1739,8 +1739,8 @@ mod tests {
 
     #[test]
     fn tray_menu_layout_matches_main_menu_proportions() {
-        // 6 rows + 2 separators + 12 px panel padding (no title header).
-        assert_eq!(menu_height(), 258.0);
+        // 6 rows (36 px) + 2 separators (9 px) + 12 px panel padding.
+        assert_eq!(menu_height(), 246.0);
         assert_eq!(MENU_ENTRIES.len(), 8);
         let items = MENU_ENTRIES
             .iter()
@@ -1766,21 +1766,21 @@ mod tests {
         assert!(row_at_logical(50.0, sep_y).is_none());
         // Autostart, logs, diagnostics, quit.
         assert_eq!(
-            click_action_at_logical(50.0, 110.0),
+            click_action_at_logical(50.0, 105.0),
             Some(TrayAction::ToggleAutostart)
         );
         assert_eq!(
-            click_action_at_logical(50.0, 148.0),
+            click_action_at_logical(50.0, 141.0),
             Some(TrayAction::OpenLogs)
         );
         assert_eq!(
-            click_action_at_logical(50.0, 186.0),
+            click_action_at_logical(50.0, 177.0),
             Some(TrayAction::WriteDiagnostics)
         );
-        assert_eq!(click_action_at_logical(50.0, 233.0), Some(TrayAction::Quit));
+        assert_eq!(click_action_at_logical(50.0, 222.0), Some(TrayAction::Quit));
         // Panel padding and outside coordinates do not hit any row.
         assert!(row_at_logical(50.0, 2.0).is_none());
-        assert!(row_at_logical(50.0, 255.0).is_none());
+        assert!(row_at_logical(50.0, 243.0).is_none());
         assert!(row_at_logical(2.0, 100.0).is_none());
         assert!(row_at_logical(300.0, 100.0).is_none());
     }
